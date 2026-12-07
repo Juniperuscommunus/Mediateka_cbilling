@@ -22,7 +22,7 @@ function validate_actions($node) {
     if (!is_array($node)) return;
     if (isset($node['handler_string_id'])) {
         $known = array(PLUGIN_HANDLE_USER_INPUT_ACTION_ID, PLUGIN_OPEN_FOLDER_ACTION_ID,
-            SHOW_DIALOG_ACTION_ID, CLOSE_DIALOG_AND_RUN_ACTION_ID, CLOSE_AND_RUN_ACTION_ID, COMPOSITE_ACTION_ID, PLUGIN_UPDATE_FOLDER_ACTION_ID, SHOW_POPUP_MENU_ACTION_ID, PLUGIN_UPDATE_ROWS_INFO_ACTION_ID, PLUGIN_VOD_PLAY_ACTION_ID,
+            ADD_MENU_ITEMS_ACTION_ID, EDIT_LIST_CONFIG_ACTION_ID, SHOW_DIALOG_ACTION_ID, CLOSE_DIALOG_AND_RUN_ACTION_ID, CLOSE_AND_RUN_ACTION_ID, COMPOSITE_ACTION_ID, PLUGIN_UPDATE_FOLDER_ACTION_ID, SHOW_POPUP_MENU_ACTION_ID, PLUGIN_UPDATE_ROWS_INFO_ACTION_ID, PLUGIN_VOD_PLAY_ACTION_ID,
             PLUGIN_UPDATE_EPF_MAPPING_ACTION_ID, PLUGIN_UPDATE_ROWS_MENU_ACTION_ID, PLUGIN_REFRESH_ENTRY_POINTS_ACTION_ID, STATUS_ACTION_ID);
         if (!in_array($node['handler_string_id'], $known, true))
             throw new Exception('UNKNOWN_NATIVE_ACTION');
@@ -396,7 +396,7 @@ check(strpos($previewJson,'info_ntitle')===false,'identical original title is no
 $previewReflection=new ReflectionMethod('MovieHelper','do_get_info_children');
 check(sha1_file($previewReflection->getFileName())===sha1_file(getenv('CBML_TEST_FIRMWARE_ROOT').'/movies/movie_helper.php'),'preview executes unmodified firmware MovieHelper renderer');
 $manifest=simplexml_load_file(dirname(__FILE__).'/../plugin/dune_plugin.xml');
-check((string)$manifest->version==='1.0.0' && (int)$manifest->version_index===1000,'release manifest is 1.0.0 with monotonic update index');
+check((string)$manifest->version==='1.0.1' && (int)$manifest->version_index===1001,'release manifest is 1.0.1 with monotonic update index');
 check((string)$manifest->check_update->schema==='2' && (string)$manifest->check_update->auto==='yes' && (string)$manifest->check_update->dont_ask_confirmations==='no','native automatic update check retains installation confirmation');
 check(strpos((string)$manifest->check_update->url,'Juniperuscommunus/Mediateka_cbilling/main/update_info.xml')!==false,'update feed points only to the project repository');
 

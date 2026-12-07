@@ -3,8 +3,8 @@
   <type>php</type>
   <name>cbilling_media_library_test</name>
   <caption>Медиатека</caption>
-  <version>1.0.0</version>
-  <version_index>1000</version_index>
+  <version>1.0.1</version>
+  <version_index>1001</version_index>
   <check_update>
     <schema>2</schema>
     <url>https://raw.githubusercontent.com/Juniperuscommunus/Mediateka_cbilling/main/update_info.xml</url>
@@ -33,6 +33,8 @@
     </params></update_action>
   </embeddable_plugin_folders>
   <global_actions>
+    <gui_start><type>plugin_handle_user_input</type><params><handler_id>cbml</handler_id><control_id>boot</control_id></params></gui_start>
+    <topmenu_popup_menu><type>plugin_handle_user_input</type><params><handler_id>cbml</handler_id><control_id>topmenu_popup</control_id></params></topmenu_popup_menu>
     <install><type>plugin_handle_user_input</type><params><handler_id>cbml</handler_id><control_id>prepare</control_id></params></install>
     <update><type>plugin_handle_user_input</type><params><handler_id>cbml</handler_id><control_id>prepare</control_id></params></update>
     <boot_end><type>plugin_handle_user_input</type><params><handler_id>cbml</handler_id><control_id>boot</control_id></params></boot_end>

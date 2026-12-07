@@ -42,6 +42,8 @@ class CbmlMenu
 
     private static function owned($item)
     {
+        if (is_object($item) && isset($item->name,$item->epf_id) && $item->name === 'shell_ext'
+            && in_array($item->epf_id,array('movies_cbml_library','series_cbml_library'),true)) return true;
         return is_object($item) && isset($item->name, $item->epf_id)
             && $item->name === self::PLUGIN
             && in_array($item->epf_id, array('cbml_movies', 'cbml_series'), true);
@@ -61,14 +63,25 @@ class CbmlMenu
         }
     }
 
-    public static function merge($raw, $tab, $enable)
+    public static function merge($raw, $tab, $enable, $order = null)
     {
         $doc = json_decode($raw);
         if (!is_object($doc) || !isset($doc->rows_menu_items)) throw new Exception('MENU_INVALID');
         self::validateItems($doc->rows_menu_items);
         $items = array();
         foreach ($doc->rows_menu_items as $item) if (!self::owned($item)) $items[] = $item;
-        if ($enable) $items[] = (object) self::entry($tab);
+        if ($enable) {
+            $at = count($items);
+            if (is_array($order)) {
+                $position = array_search('cbml_library',$order,true);
+                if ($position !== false) foreach (array_slice($order,$position+1) as $next) {
+                    foreach ($items as $index=>$item) if (isset($item->epf_id) && $item->epf_id === $tab.'_'.$next) {
+                        $at = $index; break 2;
+                    }
+                }
+            }
+            array_splice($items,$at,0,array((object)self::entry($tab)));
+        }
         $doc->rows_menu_items = $items;
         $out = json_encode($doc);
         if ($out === false) throw new Exception('MENU_ENCODE_FAILED');
@@ -88,7 +101,7 @@ class CbmlMenu
         if (!@rename($tmp, $target)) throw new Exception('MENU_COMMIT_FAILED');
     }
 
-    public function apply($enable)
+    public function apply($enable, $order = null)
     {
         if (!is_dir($this->data) && !@mkdir($this->data, 0770, true)) throw new Exception('DATA_UNAVAILABLE');
         $lock = @fopen($this->data . '/menu.lock', 'c');
@@ -101,9 +114,17 @@ class CbmlMenu
                 $path = $this->path($tab);
                 $old = @file_get_contents($path);
                 if ($old === false) throw new Exception('MENU_READ_FAILED_' . strtoupper($tab));
-                $new = self::merge($old, $tab, $enable);
+                $new = self::merge($old, $tab, $enable, $order);
                 $plans[$tab] = array('path' => $path, 'old' => $old, 'new' => $new,
                     'tmp' => $path . '.cbml.' . getmypid(), 'mode' => fileperms($path) & 0777);
+                /* The native worker stages its replacement here before the GUI
+                   consumes it. Reconcile this copy too, without dropping others. */
+                if (is_file($path.'.update')) {
+                    $pending = $path.'.update'; $raw = file_get_contents($pending);
+                    $plans[$tab.'_pending'] = array('path'=>$pending,'old'=>$raw,
+                        'new'=>self::merge($raw,$tab,$enable,$order),
+                        'tmp'=>$pending.'.cbml.'.getmypid(),'mode'=>fileperms($pending)&0777);
+                }
             }
             foreach ($plans as $tab => $plan) {
                 if ($plan['old'] === $plan['new']) continue;

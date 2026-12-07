@@ -6,6 +6,7 @@ require_once dirname(__FILE__) . '/lib/firmware_ui.php';
 require_once dirname(__FILE__) . '/lib/catalog.php';
 require_once dirname(__FILE__) . '/lib/metadata.php';
 require_once dirname(__FILE__) . '/lib/preview.php';
+require_once dirname(__FILE__) . '/lib/services.php';
 
 function cbml_get($a, $k, $d = null) { return is_array($a) && isset($a[$k]) ? $a[$k] : $d; }
 function cbml_action($id, $data = null, $params = null) {
@@ -29,7 +30,7 @@ function cbml_button($id, $text, $action) {
         'params' => array('button_caption_centered' => true));
 }
 function cbml_message($text) {
-    return cbml_action(SHOW_DIALOG_ACTION_ID, array('title' => 'Медиатека 1.0.0',
+    return cbml_action(SHOW_DIALOG_ACTION_ID, array('title' => 'Медиатека 1.0.1',
         'defs' => array(cbml_label($text), cbml_button('close', 'OK',
             cbml_action(CLOSE_DIALOG_AND_RUN_ACTION_ID, array('post_action' => null)))),
         'close_by_return' => true, 'initial_sel_ndx' => 1, 'preferred_width' => 1100));
@@ -85,6 +86,17 @@ class CbmlFw extends DunePluginFw
     }
     protected function api($key = null) { return new CbmlApi($this->data, $key === null ? $this->key() : $key); }
     protected function metadata() { return new CbmlMetadata($this->base,$this->data); }
+    protected function services() { return new CbmlServices($this->base,$this->data,$this->root); }
+    protected function launchServiceGuard() {
+        $php = $this->base.'/firmware_ext/php/php-cgi';
+        if (!is_file($php)) return;
+        $generation = sha1_file($this->root.'/bin/service_guard.php').':'.sha1_file($this->root.'/lib/services.php');
+        $path = $this->data.'/service_guard.enabled'; CbmlMenu::assertMutable($path);
+        if (@file_get_contents($path) !== $generation) @file_put_contents($path,$generation);
+        $env = 'FS_PREFIX='.escapeshellarg($this->base).' LD_LIBRARY_PATH='.escapeshellarg(
+            $this->base.'/firmware_ext/php:'.$this->base.'/firmware/lib:'.$this->base.'/firmware_ext/lib');
+        exec($env.' '.escapeshellarg($php).' -q -f '.escapeshellarg($this->root.'/bin/service_guard.php').' < /dev/null > /dev/null 2>&1 &');
+    }
     private function regularRow($id, $title, $items, $loading = false) {
         $row = RowsFactory::regular_row($id, $items, 'cbml_common', null,
             'header:' . $id, $title, 0, 'row:' . $id, 1920, 302, 300,
@@ -120,7 +132,8 @@ class CbmlFw extends DunePluginFw
         RowsFactory::set_item_params_template($pane, 'cbml_common', $params);
         return $this->wrapView('view_rows', array('pane' => $pane, 'sel_state' => null,
             'actions' => array('key_enter' => cbml_input('selected'),
-                'key_play' => cbml_input('selected'), 'plugin_rows_info_update' => cbml_input('rows_info'), 'key_setup' => cbml_input('settings')), 'timer' => null));
+                'key_play' => cbml_input('selected'), 'plugin_rows_info_update' => cbml_input('rows_info'),
+                'key_popup_menu' => cbml_input('service_popup'), 'key_setup' => cbml_input('settings')), 'timer' => null));
     }
     private function catalog() {
         if ($this->key() === '') return null;
@@ -147,11 +160,14 @@ class CbmlFw extends DunePluginFw
     }
     private function group($snapshot,$tab,$id) {
         if (!$snapshot || !isset($snapshot['tabs'][$tab][$id])) throw new Exception('CATEGORY_INVALID');
-        return $snapshot['tabs'][$tab][$id];
+        $group = $snapshot['tabs'][$tab][$id];
+        $name = CbmlServices::categoryName($tab,$group['name']);
+        if ($name === null) throw new Exception('CATEGORY_INVALID');
+        $group['name'] = $name; return $group;
     }
     public function rows($tab) {
         $snapshot = $this->catalog(); $rows = array();
-        if ($snapshot) foreach ($snapshot['tabs'][$tab] as $group) {
+        if ($snapshot) foreach ($this->services()->groups($snapshot,$tab) as $group) {
             if (empty($group['items'])) continue;
             $rid = 'cat:' . $tab . ':' . $group['id'] . ':1';
             $loaded = $this->loadRows('',array($rid),$snapshot); $row = $loaded[0];
@@ -178,7 +194,10 @@ class CbmlFw extends DunePluginFw
         foreach ($ids as $rid) {
             try {
                 if (!is_string($rid) || !preg_match('/^cat:(movies|series):([0-9]+):([0-9]+)$/D',$rid,$m)) throw new Exception('CATEGORY_INVALID');
-                $group = $this->group($snapshot,$m[1],$m[2]); $page = max(1,(int)$m[3]); $items = array();
+                $group = $this->group($snapshot,$m[1],$m[2]);
+                $name = CbmlServices::categoryName($m[1],$group['name']);
+                if ($name === null) throw new Exception('CATEGORY_INVALID');
+                $group['name'] = $name; $page = max(1,(int)$m[3]); $items = array();
                 $last = max(1,(int)ceil(count($group['items'])/24)); $page = min($page,$last);
                 foreach (array_slice($group['items'],($page-1)*24,24) as $index => $id) {
                     $d = $snapshot['items'][$id];
@@ -244,7 +263,7 @@ class CbmlFw extends DunePluginFw
         if ($url === 'cbml_series') { $this->startCatalog(); return $this->rows('series'); }
         if (preg_match('/^cat:(movies|series):[0-9]+:[0-9]+$/D', $url)) return $this->categoryView($url);
         if ($url !== '' && $url !== 'home') throw new Exception('FOLDER_UNKNOWN');
-        return $this->controls(array(cbml_label('Медиатека 1.0.0'),
+        return $this->controls(array(cbml_label('Медиатека 1.0.1'),
             cbml_label($this->key() === '' ? 'Сначала укажите ключ доступа.' : 'Ключ доступа сохранён.'),
             cbml_button('settings', 'Настройки доступа к cbilling', cbml_input('settings')),
             cbml_button('attach', 'Добавить Медиатеку в «Фильмы» и «Сериалы»', cbml_input('attach')),
@@ -255,6 +274,9 @@ class CbmlFw extends DunePluginFw
         $this->prepareDeadline = microtime(true) + 20;
         $this->saveEpf('movies'); $this->saveEpf('series');
         $this->prepareDeadline = 0;
+        $servicesChanged = $this->services()->sync();
+        $this->launchServiceGuard();
+        return $servicesChanged;
     }
 
     private function saveEpf($tab)
@@ -283,6 +305,45 @@ class CbmlFw extends DunePluginFw
             array('epf_id' => $id, 'mapped_plugin_name' => $enable ? CbmlMenu::PLUGIN : '',
                 'sync_epfs' => true, 'post_action' => $post));
         return $post;
+    }
+
+    private function popupTab($input) {
+        foreach (array('selected_topmenu_item_id','parent_media_url','media_url','selected_row_id') as $key) {
+            $value = cbml_get($input,$key,'');
+            if (!is_string($value)) continue;
+            if (preg_match('/(?:cbml_(movies|series)|cat:(movies|series):)/',(string)$value,$m))
+                return !empty($m[1]) ? $m[1] : $m[2];
+        }
+        return 'movies';
+    }
+    private function servicePopup($input,$append) {
+        if ($append) {
+            $item = cbml_get($input,'selected_topmenu_item_id','');
+            if (!in_array($item,array('plugin:'.CbmlMenu::PLUGIN.':cbml_movies',
+                'plugin:'.CbmlMenu::PLUGIN.':cbml_series'),true)) return null;
+        }
+        $this->services()->sync();
+        $items = array(
+            ActionFactory::get_menu_item('Настроить онлайн-сервисы…',
+                CbmlNative::shell('setup_extensions','configure_online_services',array('sel_srv_id'=>CbmlServices::ID)),
+                'plugin_file://%shell_ext%/icons/setup_small.png'),
+            ActionFactory::get_menu_item('Настроить список категорий…',
+                cbml_input('edit_categories',array('tab'=>$this->popupTab($input)))));
+        if (!$append) $items[] = ActionFactory::get_menu_item('Обновить',cbml_input('refresh_catalog'));
+        $a = $append ? ActionFactory::add_menu_items($items) : ActionFactory::show_popup_menu($items);
+        $a['plugin_name'] = CbmlMenu::PLUGIN; return $a;
+    }
+    private function editCategories($tab) {
+        if (!in_array($tab,array('movies','series'),true)) throw new Exception('TAB_INVALID');
+        $items = array(); $ids = array();
+        foreach ($this->services()->groups($this->catalog(),$tab,false) as $id=>$group) {
+            $ids[] = (string)$id;
+            ActionFactory::add_gui_item($items,(string)$id,$group['name'],null,null);
+        }
+        if (!$items) return cbml_message('Каталог ещё загружается. Повторите после загрузки.');
+        $a = ActionFactory::edit_list_config('cbml_'.$tab.'_categories','Настроить список категорий',
+            $items,$ids,null,null,cbml_input('apply_categories'));
+        $a['plugin_name'] = CbmlMenu::PLUGIN; return $a;
     }
 
 
@@ -370,6 +431,13 @@ class CbmlFw extends DunePluginFw
         if ($id === 'access_key') $id = cbml_get($input, 'action_type') === 'confirm' ? 'validate_access' : 'save_access';
         if ($id === 'open') return cbml_open('home', 'cbilling Media Library');
         if ($id === 'settings') return $this->settings();
+        if ($id === 'topmenu_popup') return $this->servicePopup($input,true);
+        if ($id === 'service_popup') return $this->servicePopup($input,false);
+        if ($id === 'edit_categories') return $this->editCategories(cbml_get($input,'tab','movies'));
+        if ($id === 'apply_categories' || $id === 'refresh_catalog') {
+            if ($id === 'refresh_catalog') $this->startCatalog();
+            $this->prepare(); return $this->refresh(null,$this->services()->enabled());
+        }
         if ($id === 'validate_access') {
             $key = trim((string)cbml_get($input, 'access_key', ''));
             if ($key === '') $key = $this->key();
@@ -422,11 +490,18 @@ class CbmlFw extends DunePluginFw
         if ($id === 'play_native') return $this->playNative($input);
         if ($id === 'reload') { $this->clearCache(); $this->prepare(); return $this->refresh('Каталог обновлён.'); }
         if ($id === 'attach' || $id === 'detach' || $id === 'uninstall') {
+            if ($id === 'uninstall') {
+                $guard = $this->data.'/service_guard.enabled'; CbmlMenu::assertMutable($guard); @unlink($guard);
+                $guardLock = @fopen($this->data.'/service_guard.lock','c');
+                if ($guardLock && flock($guardLock,LOCK_EX)) { flock($guardLock,LOCK_UN); fclose($guardLock); }
+            }
+            $this->services()->choose($id === 'attach');
             $enable = $id === 'attach'; if ($enable) $this->prepare();
             $menu = new CbmlMenu($this->base, $this->data); $menu->apply($enable);
             $flag = $this->data . '/attached.flag';
             if ($enable) { if (@file_put_contents($flag, '1') === false) throw new Exception('STATE_WRITE_FAILED'); }
             elseif (is_file($flag)) @unlink($flag);
+            $this->services()->sync($id === 'uninstall');
             if ($id === 'uninstall') {
                 foreach (array($this->base . '/tmp/movie_suppliers/', $this->data . '/movie_suppliers/') as $dir) {
                     $f = $dir . CbmlNative::SUPPLIER; CbmlMenu::assertMutable($f); $sup = CbmlStore::read($f);
@@ -439,10 +514,9 @@ class CbmlFw extends DunePluginFw
                 $this->refresh($enable ? 'Сервис cbilling добавлен в «Фильмы» и «Сериалы».' : 'Сервис убран из вкладок.', $enable)));
         }
         if ($id === 'prepare' || $id === 'boot') {
-            $this->prepare();
-            if (is_file($this->data . '/attached.flag')) {
-                $menu = new CbmlMenu($this->base, $this->data); if ($menu->apply(true)) return $this->refresh(null);
-            }
+            $changed = $this->prepare(); $enabled = $this->services()->enabled();
+            $menu = new CbmlMenu($this->base, $this->data);
+            if ($menu->apply($enabled) || $changed) return $this->refresh(null,$enabled);
             return cbml_action(STATUS_ACTION_ID, array('status' => 0));
         }
         return null;
