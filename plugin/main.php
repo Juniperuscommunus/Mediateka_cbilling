@@ -30,7 +30,7 @@ function cbml_button($id, $text, $action) {
         'params' => array('button_caption_centered' => true));
 }
 function cbml_message($text) {
-    return cbml_action(SHOW_DIALOG_ACTION_ID, array('title' => 'Медиатека 1.0.1',
+    return cbml_action(SHOW_DIALOG_ACTION_ID, array('title' => 'Медиатека 1.0.2',
         'defs' => array(cbml_label($text), cbml_button('close', 'OK',
             cbml_action(CLOSE_DIALOG_AND_RUN_ACTION_ID, array('post_action' => null)))),
         'close_by_return' => true, 'initial_sel_ndx' => 1, 'preferred_width' => 1100));
@@ -263,7 +263,7 @@ class CbmlFw extends DunePluginFw
         if ($url === 'cbml_series') { $this->startCatalog(); return $this->rows('series'); }
         if (preg_match('/^cat:(movies|series):[0-9]+:[0-9]+$/D', $url)) return $this->categoryView($url);
         if ($url !== '' && $url !== 'home') throw new Exception('FOLDER_UNKNOWN');
-        return $this->controls(array(cbml_label('Медиатека 1.0.1'),
+        return $this->controls(array(cbml_label('Медиатека 1.0.2'),
             cbml_label($this->key() === '' ? 'Сначала укажите ключ доступа.' : 'Ключ доступа сохранён.'),
             cbml_button('settings', 'Настройки доступа к cbilling', cbml_input('settings')),
             cbml_button('attach', 'Добавить Медиатеку в «Фильмы» и «Сериалы»', cbml_input('attach')),
@@ -325,7 +325,7 @@ class CbmlFw extends DunePluginFw
         $this->services()->sync();
         $items = array(
             ActionFactory::get_menu_item('Настроить онлайн-сервисы…',
-                CbmlNative::shell('setup_extensions','configure_online_services',array('sel_srv_id'=>CbmlServices::ID)),
+                CbmlNative::shell('controls_setup_extensions','configure_online_services',array('sel_srv_id'=>CbmlServices::ID)),
                 'plugin_file://%shell_ext%/icons/setup_small.png'),
             ActionFactory::get_menu_item('Настроить список категорий…',
                 cbml_input('edit_categories',array('tab'=>$this->popupTab($input)))));
@@ -342,7 +342,7 @@ class CbmlFw extends DunePluginFw
         }
         if (!$items) return cbml_message('Каталог ещё загружается. Повторите после загрузки.');
         $a = ActionFactory::edit_list_config('cbml_'.$tab.'_categories','Настроить список категорий',
-            $items,$ids,null,null,cbml_input('apply_categories'));
+            $items,$ids,null,0,null,cbml_input('apply_categories'));
         $a['plugin_name'] = CbmlMenu::PLUGIN; return $a;
     }
 

@@ -63,7 +63,7 @@ class CbmlServices {
         return self::writeText($path,$old,$new);
     }
     public static function definition() {
-        return (object)array('id'=>self::ID,'caption'=>'МЕДИАТЕКА CBILLING',
+        return (object)array('id'=>self::ID,'caption'=>'Медиатека cbilling',
             'plugin_name'=>CbmlMenu::PLUGIN,
             'suppliers'=>array((object)array('id'=>self::ID,'caption'=>'Медиатека cbilling')));
     }

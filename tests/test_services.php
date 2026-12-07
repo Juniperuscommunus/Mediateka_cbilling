@@ -50,7 +50,7 @@ class StorageHelper {
     public static function get_movie_services_icons_dir() { global $base; return $base.'/flashdata/movie_services/icons'; }
 }
 class MainHelper { public static $srvcfg_def_path; public static $srvcfg_eff_path;
-    public static $with_newgui=true; public static $movie_services_config; }
+    public static $list_helper; public static $with_newgui=true; public static $movie_services_config; }
 class CommonConfigHolder {
     public static function movie_services_lcfg_reload() { return (object)array('id'=>'movie_services'); }
 }
@@ -64,11 +64,23 @@ $fw = new ServicesTestFw(); $fw->initPaths();
 MainHelper::$srvcfg_def_path=$defPath; MainHelper::$srvcfg_eff_path=$effPath;
 require getenv('CBML_TEST_FIRMWARE_ROOT').'/movies/movie_services_config.php';
 require getenv('CBML_TEST_FIRMWARE_ROOT').'/lib/text_utils.php';
+/* This copied test-only dependency supplies paths through the StorageHelper fixture above. */
+file_put_contents(getenv('CBML_TEST_FIRMWARE_ROOT').'/movies/storage_helper.php', '<?php /* isolated path provider declared in test */ ?>');
+set_include_path(getenv('CBML_TEST_FIRMWARE_ROOT').PATH_SEPARATOR.get_include_path());
 require getenv('CBML_TEST_FIRMWARE_ROOT').'/movies/list_helper.php';
 MainHelper::$movie_services_config=MovieServicesConfig::get_instance();
+require_once getenv('CBML_TEST_FIRMWARE_ROOT').'/lib/rows_menu_config.php';
 $nativeList = new ListHelper(); $nativeMenu = $nativeList->edit_sections(CbmlServices::ID);
+/* Resolve the emitted callback through the real r25 registry and screen.
+   Checking only a hand-written handler string missed this regression in 1.0.1. */
+set_include_path(getenv('CBML_TEST_FIRMWARE_ROOT').PATH_SEPARATOR.get_include_path());
+require_once 'lib/abstract_controls_screen.php';
+require_once 'movies/setup_extensions_screen.php';
+$nativeSettings = new SetupExtensionsScreen();
+MainHelper::$list_helper = $nativeList;
+check($nativeSettings->get_handler_id()==='controls_setup_extensions','native controls handler uses its real prefix');
 $nativeItems = $nativeMenu['data']['all_items']; $found=false;
-foreach ($nativeItems as $item) if($item['id']===CbmlServices::ID) $found=$item['caption']==='МЕДИАТЕКА CBILLING';
+foreach ($nativeItems as $item) if($item['id']===CbmlServices::ID) $found=$item['caption']==='Медиатека cbilling';
 check($found,'real native online-services editor lists Mediateka');
 
 /* Native list-save removes the old row and rewrites enabled ids: reconcile both
@@ -111,8 +123,15 @@ foreach(array('movies','series') as $tab) {
     $popup=input_action($fw,array('control_id'=>'topmenu_popup','selected_topmenu_item_id'=>'plugin:'.CbmlMenu::PLUGIN.':cbml_'.$tab));
     check($popup['handler_string_id']===ADD_MENU_ITEMS_ACTION_ID && count($popup['data']['menu_items'])===2,'native popup receives two settings items without duplicate Refresh');
     $items=$popup['data']['menu_items'];
-    check($items[0]['action']['plugin_name']==='shell_ext' && $items[0]['action']['params']['handler_id']==='setup_extensions'
+    check($items[0]['action']['plugin_name']==='shell_ext' && $items[0]['action']['params']['handler_id']==='controls_setup_extensions'
         && $items[0]['action']['params']['control_id']==='configure_online_services','service settings calls native Dune screen');
+    $nativeAction=$nativeSettings->custom_action('configure_online_services',array('sel_srv_id'=>CbmlServices::ID));
+    check($items[0]['action']['params']===$nativeAction['params'],'menu callback matches native SetupExtensionsScreen action');
+    $nativeInput=(object)$items[0]['action']['params'];$cookies=(object)array();
+    $registry=UserInputHandlerRegistry::get_instance();
+    check($registry->get_user_input_handler($nativeInput)===$nativeSettings,'menu callback resolves to registered native screen');
+    $opened=$registry->handle_user_input($nativeInput,$cookies);
+    check($opened['handler_string_id']===EDIT_LIST_CONFIG_ACTION_ID && $opened['data']['all_items']===$nativeItems,'menu callback actually opens native online-services editor');
     check($items[1]['action']['params']['tab']===$tab,'category editor uses selected tab');
 }
 $popup=input_action($fw,array('control_id'=>'service_popup','media_url'=>'cbml_movies'));
@@ -157,7 +176,7 @@ check($failed && file_get_contents($origPath)===$before,'conflicting service id 
 /* Verify the actual resident guard and uninstall coordination, not just sync(). */
 file_put_contents($data.'/service_guard.enabled','test-generation');
 $pipes=array();$process=proc_open(escapeshellarg(getenv('CBML_TEST_PHP')).' -n -f '.escapeshellarg($root.'/bin/service_guard.php'),
-    array(0=>array('pipe','r'),1=>array('pipe','w'),2=>array('pipe','w')),$pipes);
+    array(0=>array('pipe','r'),1=>array('pipe','w'),2=>array('pipe','w')),$pipes,null,array_merge($_ENV,array('FS_PREFIX'=>$base)),array('bypass_shell'=>true));
 check(is_resource($process),'guard starts as a separate PHP process');fclose($pipes[0]);
 $locked=false;
 for($i=0;$i<30;++$i) {
@@ -165,6 +184,7 @@ for($i=0;$i<30;++$i) {
     if(!flock($probe,LOCK_EX|LOCK_NB)){$locked=true;fclose($probe);break;}
     flock($probe,LOCK_UN);fclose($probe);
 }
+if (!$locked) { $status=proc_get_status($process); if(!$status['running']) echo 'Guard launch diagnostic: '.stream_get_contents($pipes[2])."\n"; }
 check($locked,'running guard holds its singleton lock');
 $uninstall=input_action($fw,array('control_id'=>'uninstall'));
 check(!is_file($data.'/service_guard.enabled'),'uninstall stops registration guard');

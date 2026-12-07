@@ -34,7 +34,7 @@ class CbmlMenu
     {
         if ($tab !== 'movies' && $tab !== 'series') throw new Exception('TAB_INVALID');
         return array('type' => 'plugin', 'name' => self::PLUGIN,
-            'epf_id' => 'cbml_' . $tab, 'caption' => 'МЕДИАТЕКА CBILLING',
+            'epf_id' => 'cbml_' . $tab, 'caption' => 'Медиатека cbilling',
             'icon_url' => 'plugin_file://%' . self::PLUGIN . '%/icons/service-icon.png',
             'small_icon_url' => 'plugin_file://%' . self::PLUGIN . '%/icons/service-icon.png',
             'small_icon_width' => 100, 'left' => -16);
