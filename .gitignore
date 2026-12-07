@@ -1,0 +1,4 @@
+test-work/
+dist/
+__pycache__/
+*.log

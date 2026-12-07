@@ -1,0 +1,147 @@
+<?php
+/* cbilling Media Library: reversible native-tab placement probe, PHP 5.3. */
+class CbmlMenu
+{
+    const PLUGIN = 'cbilling_media_library_test';
+    private $base;
+    private $data;
+
+    public function __construct($base, $data)
+    {
+        $this->base = rtrim($base, '/');
+        $this->data = rtrim($data, '/');
+        self::assertMutable($this->base === '' ? '/' : $this->base);
+        self::assertMutable($this->data);
+    }
+
+    public static function assertMutable($path)
+    {
+        if (!is_string($path) || $path === '') throw new Exception('WRITE_PATH_INVALID');
+        $check = str_replace('\\', '/', $path);
+        if (strpos($check, "\0") !== false || strpos($check, '://') !== false
+            || preg_match('~(?:^|/)\.\.(?:/|$)~', $check)) throw new Exception('WRITE_PATH_INVALID');
+        if (preg_match('~(?:^|/)(system|firmware|firmware_ext)(?:/|$)~i', $check))
+            throw new Exception('FIRMWARE_WRITE_BLOCKED');
+        /* Also reject an existing directory or file resolving through a firmware symlink. */
+        $parent = $path;
+        while (!file_exists($parent) && dirname($parent) !== $parent) $parent = dirname($parent);
+        $real = realpath($parent);
+        if ($real !== false && preg_match('~(?:^|/)(system|firmware|firmware_ext)(?:/|$)~i',
+            str_replace('\\', '/', $real))) throw new Exception('FIRMWARE_WRITE_BLOCKED');
+    }
+
+    public static function entry($tab)
+    {
+        if ($tab !== 'movies' && $tab !== 'series') throw new Exception('TAB_INVALID');
+        return array('type' => 'plugin', 'name' => self::PLUGIN,
+            'epf_id' => 'cbml_' . $tab, 'caption' => 'МЕДИАТЕКА CBILLING',
+            'icon_url' => 'plugin_file://%' . self::PLUGIN . '%/icons/service-icon.png',
+            'small_icon_url' => 'plugin_file://%' . self::PLUGIN . '%/icons/service-icon.png',
+            'small_icon_width' => 100, 'left' => -16);
+    }
+
+    private static function owned($item)
+    {
+        return is_object($item) && isset($item->name, $item->epf_id)
+            && $item->name === self::PLUGIN
+            && in_array($item->epf_id, array('cbml_movies', 'cbml_series'), true);
+    }
+
+    private static function validateItems($items)
+    {
+        if (!is_array($items)) throw new Exception('MENU_INVALID');
+        foreach ($items as $item) {
+            if (!is_object($item) || !isset($item->type)) throw new Exception('MENU_INVALID');
+            /* r25 can crash in its native parser on a plugin item without epf_id. */
+            if ($item->type === 'plugin' && (!isset($item->name, $item->epf_id)
+                || !is_string($item->name) || !is_string($item->epf_id)
+                || !preg_match('/^[A-Za-z0-9._-]+$/D', $item->name)
+                || trim($item->epf_id) === '')) throw new Exception('MENU_INVALID_EPF');
+            if (isset($item->sub_items)) self::validateItems($item->sub_items);
+        }
+    }
+
+    public static function merge($raw, $tab, $enable)
+    {
+        $doc = json_decode($raw);
+        if (!is_object($doc) || !isset($doc->rows_menu_items)) throw new Exception('MENU_INVALID');
+        self::validateItems($doc->rows_menu_items);
+        $items = array();
+        foreach ($doc->rows_menu_items as $item) if (!self::owned($item)) $items[] = $item;
+        if ($enable) $items[] = (object) self::entry($tab);
+        $doc->rows_menu_items = $items;
+        $out = json_encode($doc);
+        if ($out === false) throw new Exception('MENU_ENCODE_FAILED');
+        /* Preserve the original bytes when this operation makes no semantic change. */
+        return json_encode(json_decode($raw)) === $out ? $raw : $out;
+    }
+
+    private function path($tab)
+    {
+        $path = $this->base . '/flashdata/plugins_epfs/rows_menu_config_' . $tab . '.json';
+        self::assertMutable($path);
+        return $path;
+    }
+
+    protected function commitFile($tmp, $target)
+    {
+        if (!@rename($tmp, $target)) throw new Exception('MENU_COMMIT_FAILED');
+    }
+
+    public function apply($enable)
+    {
+        if (!is_dir($this->data) && !@mkdir($this->data, 0770, true)) throw new Exception('DATA_UNAVAILABLE');
+        $lock = @fopen($this->data . '/menu.lock', 'c');
+        if (!$lock || !flock($lock, LOCK_EX)) throw new Exception('MENU_LOCK_FAILED');
+        $plans = array();
+        $committed = array();
+        try {
+            /* Validate BOTH files before changing either. Never manufacture a missing native menu. */
+            foreach (array('movies', 'series') as $tab) {
+                $path = $this->path($tab);
+                $old = @file_get_contents($path);
+                if ($old === false) throw new Exception('MENU_READ_FAILED_' . strtoupper($tab));
+                $new = self::merge($old, $tab, $enable);
+                $plans[$tab] = array('path' => $path, 'old' => $old, 'new' => $new,
+                    'tmp' => $path . '.cbml.' . getmypid(), 'mode' => fileperms($path) & 0777);
+            }
+            foreach ($plans as $tab => $plan) {
+                if ($plan['old'] === $plan['new']) continue;
+                $backup = $this->data . '/original_' . $tab . '.json';
+                if (!file_exists($backup)) {
+                    if (@file_put_contents($backup, $plan['old'], LOCK_EX) !== strlen($plan['old']))
+                        throw new Exception('BACKUP_FAILED');
+                    @chmod($backup, 0600);
+                }
+                if (@file_put_contents($plan['tmp'], $plan['new']) !== strlen($plan['new']))
+                    throw new Exception('MENU_STAGE_FAILED');
+                @chmod($plan['tmp'], $plan['mode']);
+            }
+            foreach ($plans as $tab => $plan) {
+                if ($plan['old'] === $plan['new']) continue;
+                clearstatcache();
+                if (@file_get_contents($plan['path']) !== $plan['old']) throw new Exception('MENU_CHANGED_RETRY');
+                $this->commitFile($plan['tmp'], $plan['path']);
+                $committed[] = $tab;
+            }
+            foreach ($plans as $plan) if (@file_get_contents($plan['path']) !== $plan['new'])
+                throw new Exception('MENU_CHANGED_RETRY');
+            flock($lock, LOCK_UN); fclose($lock);
+            return count($committed);
+        } catch (Exception $e) {
+            $rollbackFailed = false;
+            foreach (array_reverse($committed) as $tab) {
+                $plan = $plans[$tab];
+                /* Do not overwrite a concurrent change made by Dune's worker. */
+                if (@file_get_contents($plan['path']) !== $plan['new']) { $rollbackFailed = true; continue; }
+                if (@file_put_contents($plan['tmp'], $plan['old']) !== strlen($plan['old'])
+                    || !@chmod($plan['tmp'], $plan['mode'])
+                    || !@rename($plan['tmp'], $plan['path'])) $rollbackFailed = true;
+            }
+            foreach ($plans as $plan) if (is_file($plan['tmp'])) @unlink($plan['tmp']);
+            flock($lock, LOCK_UN); fclose($lock);
+            if ($rollbackFailed) throw new Exception('MENU_ROLLBACK_INCOMPLETE');
+            throw $e;
+        }
+    }
+}

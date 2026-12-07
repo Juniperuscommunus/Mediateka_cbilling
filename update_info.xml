@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<dune_plugin_update_info>
+  <schema>2</schema><name>cbilling_media_library_test</name>
+  <next_check_update_timeout>21600</next_check_update_timeout>
+  <plugin_version_descriptor>
+    <version_index>1000</version_index><version>1.0.0</version>
+    <beta>no</beta><critical>no</critical>
+    <url>https://raw.githubusercontent.com/Juniperuscommunus/Mediateka_cbilling/main/packages/dune_plugin_mediateka_cbilling_1.0.0.tar.gz</url>
+    <md5>3f940e1be558bec606d77dee22ddd076</md5><size>451735</size>
+    <caption>Медиатека cbilling 1.0.0</caption>
+  </plugin_version_descriptor>
+</dune_plugin_update_info>

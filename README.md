@@ -1,2 +1,11 @@
-# Mediateka_cbilling
-Dune HD plugin for vod service cbilling.eu
+# Медиатека Cbilling
+
+Плагин Dune HD r25: медиатека cbilling в штатных вкладках «Фильмы» и «Сериалы».
+
+См. [описание и установку](README_RU.md) и [проверки](VALIDATION_RU.md).
+
+Пакеты находятся в `packages/`. Для ручной установки откройте ZIP на Дуне; для обновлений используется штатный `check_update` и `update_info.xml`.
+
+Доступ к контенту требует собственного действующего ключа пакета cbilling. Ключ вводится в настройках и в репозитории отсутствует.
+
+Сборка: `python build.py`. Проверки используют PHP 5.3 и прочитанные с собственного устройства файлы r25; пути задаются CBML_PHP, CBML_FIRMWARE_LIB, CBML_DUNE_API, CBML_HDUTILS. Код прошивки и Melange не распространяется.

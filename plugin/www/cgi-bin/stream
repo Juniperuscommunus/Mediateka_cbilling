@@ -1,0 +1,3 @@
+#!/bin/sh
+export SCRIPT_FILENAME="$SCRIPT_FILENAME.php"
+exec "$FS_PREFIX/firmware_ext/php/php-cgi" -c .

@@ -1,0 +1,539 @@
+{
+  "/auth/info": {
+    "data": {
+      "private_token": "fixture-private-token",
+      "server": "media.invalid",
+      "ssl": true,
+      "vod": true,
+      "disable_adult": true
+    }
+  },
+  "/": {
+    "data": [
+      {
+        "id": 1,
+        "name": "Зарубежные фильмы",
+        "alias": "movies",
+        "adult": 0
+      },
+      {
+        "id": 2,
+        "name": "Сериалы",
+        "alias": "tv_shows",
+        "adult": 0
+      },
+      {
+        "id": 8,
+        "name": "Наши сериалы",
+        "alias": "Nashi_seriali",
+        "adult": 0
+      },
+      {
+        "id": 13,
+        "name": "Для взрослых",
+        "alias": "adult",
+        "adult": 1
+      },
+      {
+        "id": 3,
+        "name": "Наши фильмы",
+        "alias": "Nashi_filmi",
+        "adult": 0
+      }
+    ]
+  },
+  "/video/100": {
+    "data": {
+      "id": 100,
+      "name": "Проверочный фильм",
+      "original_name": "Fixture movie",
+      "description": "Описание из API",
+      "poster": "https://images.invalid/poster.jpg",
+      "time": "110",
+      "year": "2026",
+      "rating": "6.482",
+      "country": "United States",
+      "age": "16+",
+      "genres": [
+        {
+          "id": 4,
+          "title": "Драма"
+        }
+      ],
+      "director": "Режиссёр",
+      "actors": "Актёр",
+      "files": [
+        {
+          "url": "/vod/film.mkv"
+        }
+      ]
+    }
+  },
+  "/video/200": {
+    "data": {
+      "id": 200,
+      "name": "Проверочный сериал",
+      "original_name": "Fixture movie",
+      "description": "Описание из API",
+      "poster": "https://images.invalid/poster.jpg",
+      "time": "110",
+      "year": "2026",
+      "rating": "6.482",
+      "country": "United States",
+      "age": "16+",
+      "genres": [
+        {
+          "id": 4,
+          "title": "Драма"
+        }
+      ],
+      "director": "Режиссёр",
+      "actors": "Актёр",
+      "seasons": [
+        {
+          "number": 1,
+          "name": "",
+          "series": [
+            {
+              "id": 201,
+              "number": 1,
+              "original_name": "Начало",
+              "files": [
+                {
+                  "url": "/vod/s1e1.mkv"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "name": "",
+          "series": [
+            {
+              "id": 203,
+              "number": 3,
+              "original_name": "Продолжение",
+              "files": [
+                {
+                  "url": "/vod/s2e3.mp4"
+                }
+              ]
+            },
+            {
+              "id": 204,
+              "number": 4,
+              "files": [
+                {
+                  "url": "/vod/s2e4.mp4"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "/cat/1?page=1&per_page=24": {
+    "data": [
+      {
+        "id": 100,
+        "name": "Проверочный фильм",
+        "year": 2026,
+        "rating": 6.482,
+        "added": 3,
+        "poster": "https://images.invalid/poster.jpg"
+      }
+    ],
+    "meta": {
+      "current_page": 1,
+      "last_page": 2
+    }
+  },
+  "/cat/1?page=2&per_page=24": {
+    "data": [
+      {
+        "id": 101,
+        "name": "Высокий рейтинг",
+        "year": 2026,
+        "rating": 9,
+        "added": 1,
+        "poster": "https://images.invalid/poster.jpg"
+      }
+    ],
+    "meta": {
+      "current_page": 2,
+      "last_page": 2
+    }
+  },
+  "/cat/2?page=1&per_page=24": {
+    "data": [
+      {
+        "id": 200,
+        "name": "Проверочный сериал",
+        "year": 2026,
+        "rating": 6.482,
+        "added": 1,
+        "poster": "https://images.invalid/poster.jpg"
+      }
+    ],
+    "meta": {
+      "current_page": 1,
+      "last_page": 1
+    }
+  },
+  "/cat/2?page=2&per_page=24": {
+    "data": [],
+    "meta": {
+      "current_page": 2,
+      "last_page": 2
+    }
+  },
+  "/cat/8?page=1&per_page=24": {
+    "data": [
+      {
+        "id": 200,
+        "name": "Проверочный сериал",
+        "year": 2026,
+        "rating": 6.482,
+        "added": 1,
+        "poster": "https://images.invalid/poster.jpg"
+      }
+    ],
+    "meta": {
+      "current_page": 1,
+      "last_page": 1
+    }
+  },
+  "/cat/8?page=2&per_page=24": {
+    "data": [],
+    "meta": {
+      "current_page": 2,
+      "last_page": 2
+    }
+  },
+  "/cat/3?page=1&per_page=24": {
+    "data": [
+      {
+        "id": 102,
+        "name": "Наш фильм",
+        "year": 2026,
+        "rating": 8,
+        "added": 2,
+        "poster": "https://images.invalid/poster.jpg"
+      }
+    ],
+    "meta": {
+      "current_page": 1,
+      "last_page": 1
+    }
+  },
+  "/cat/1/genres": {
+    "data": [
+      {
+        "id": 11,
+        "title": "Драма ",
+        "count": 25
+      },
+      {
+        "id": 12,
+        "title": "Детектив",
+        "count": 1
+      }
+    ]
+  },
+  "/cat/3/genres": {
+    "data": [
+      {
+        "id": 31,
+        "title": "Драма",
+        "count": 2
+      }
+    ]
+  },
+  "/cat/2/genres": {
+    "data": [
+      {
+        "id": 21,
+        "title": "Драма",
+        "count": 1
+      }
+    ]
+  },
+  "/cat/8/genres": {
+    "data": []
+  },
+  "/genres/11?page=1&per_page=24": {
+    "data": [
+      {
+        "id": 100,
+        "name": "Проверочный фильм",
+        "year": 2026,
+        "rating": 6.482,
+        "added": 3,
+        "poster": "https://images.invalid/poster.jpg"
+      }
+    ]
+  },
+  "/genres/11?page=2&per_page=24": {
+    "data": [
+      {
+        "id": 101,
+        "name": "Высокий рейтинг",
+        "year": 2026,
+        "rating": 9,
+        "added": 1,
+        "poster": "https://images.invalid/poster.jpg"
+      }
+    ]
+  },
+  "/genres/12?page=1&per_page=24": {
+    "data": [
+      {
+        "id": 100,
+        "name": "Проверочный фильм",
+        "year": 2026,
+        "rating": 6.482,
+        "added": 1,
+        "poster": "https://images.invalid/poster.jpg"
+      }
+    ],
+    "meta": {
+      "current_page": 1,
+      "last_page": 1
+    }
+  },
+  "/genres/31?page=1&per_page=24": {
+    "data": [
+      {
+        "id": 102,
+        "name": "Наш фильм",
+        "year": 2026,
+        "rating": 8,
+        "added": 2,
+        "poster": "https://images.invalid/poster.jpg"
+      },
+      {
+        "id": 100,
+        "name": "Проверочный фильм",
+        "year": 2026,
+        "rating": 6.482,
+        "added": 3,
+        "poster": "https://images.invalid/poster.jpg"
+      }
+    ],
+    "meta": {
+      "current_page": 1,
+      "last_page": 1
+    }
+  },
+  "/genres/21?page=1&per_page=24": {
+    "data": [
+      {
+        "id": 200,
+        "name": "Проверочный сериал",
+        "year": 2026,
+        "rating": 6.482,
+        "added": 1,
+        "poster": "https://images.invalid/poster.jpg"
+      }
+    ],
+    "meta": {
+      "current_page": 1,
+      "last_page": 1
+    }
+  },
+  "/filter/by_name?name=%D0%9F%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BE%D1%87%D0%BD%D1%8B%D0%B9+%D1%84%D0%B8%D0%BB%D1%8C%D0%BC&page=1&per_page=24": {
+    "data": [
+      {
+        "id": 100,
+        "name": "Проверочный фильм",
+        "original_name": "Fixture movie",
+        "description": "Описание из API",
+        "poster": "https://images.invalid/poster.jpg",
+        "time": "110",
+        "year": "2026",
+        "rating": "6.482",
+        "country": "United States",
+        "age": "16+",
+        "genres": [
+          {
+            "id": 4,
+            "title": "Драма"
+          }
+        ],
+        "director": "Режиссёр",
+        "actors": "Актёр",
+        "files": [
+          {
+            "url": "/vod/film.mkv"
+          }
+        ]
+      }
+    ],
+    "meta": {
+      "current_page": 1,
+      "last_page": 1
+    }
+  },
+  "/filter/by_name?name=%D0%9F%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BE%D1%87%D0%BD%D1%8B%D0%B9+%D1%81%D0%B5%D1%80%D0%B8%D0%B0%D0%BB&page=1&per_page=24": {
+    "data": [
+      {
+        "id": 200,
+        "name": "Проверочный сериал",
+        "original_name": "Fixture movie",
+        "description": "Описание из API",
+        "poster": "https://images.invalid/poster.jpg",
+        "time": "110",
+        "year": "2026",
+        "rating": "6.482",
+        "country": "United States",
+        "age": "16+",
+        "genres": [
+          {
+            "id": 4,
+            "title": "Драма"
+          }
+        ],
+        "director": "Режиссёр",
+        "actors": "Актёр",
+        "seasons": [
+          {
+            "number": 1,
+            "name": "",
+            "series": [
+              {
+                "id": 201,
+                "number": 1,
+                "original_name": "Начало",
+                "files": [
+                  {
+                    "url": "/vod/s1e1.mkv"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "number": 2,
+            "name": "",
+            "series": [
+              {
+                "id": 203,
+                "number": 3,
+                "original_name": "Продолжение",
+                "files": [
+                  {
+                    "url": "/vod/s2e3.mp4"
+                  }
+                ]
+              },
+              {
+                "id": 204,
+                "number": 4,
+                "files": [
+                  {
+                    "url": "/vod/s2e4.mp4"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "meta": {
+      "current_page": 1,
+      "last_page": 1
+    }
+  },
+  "/filter/by_name?name=%D0%9D%D0%B5%D1%81%D1%82%D0%B0%D0%BD%D0%B4%D0%B0%D1%80%D1%82%D0%BD%D1%8B%D0%B9+%D0%BF%D0%B5%D1%80%D0%B5%D0%B2%D0%BE%D0%B4&page=1&per_page=24": {
+    "data": [],
+    "meta": {
+      "last_page": 1
+    }
+  },
+  "/filter/by_name?name=Fixture+movie&page=1&per_page=24": {
+    "data": [
+      {
+        "id": 100,
+        "name": "Проверочный фильм",
+        "year": 2026
+      }
+    ],
+    "meta": {
+      "last_page": 1
+    }
+  },
+  "/video/400": {
+    "data": {
+      "id": 400,
+      "name": "Двойник",
+      "original_name": "Fixture movie",
+      "description": "Описание из API",
+      "poster": "https://images.invalid/poster.jpg",
+      "time": "110",
+      "year": "2026",
+      "rating": "6.482",
+      "country": "United States",
+      "age": "16+",
+      "genres": [
+        {
+          "id": 4,
+          "title": "Драма"
+        }
+      ],
+      "director": "Режиссёр",
+      "actors": "Актёр",
+      "files": [
+        {
+          "url": "/vod/film.mkv"
+        }
+      ]
+    }
+  },
+  "/video/401": {
+    "data": {
+      "id": 401,
+      "name": "Двойник",
+      "original_name": "Fixture movie",
+      "description": "Описание из API",
+      "poster": "https://images.invalid/poster.jpg",
+      "time": "110",
+      "year": "2026",
+      "rating": "6.482",
+      "country": "United States",
+      "age": "16+",
+      "genres": [
+        {
+          "id": 4,
+          "title": "Драма"
+        }
+      ],
+      "director": "Режиссёр",
+      "actors": "Актёр",
+      "files": [
+        {
+          "url": "/vod/film.mkv"
+        }
+      ]
+    }
+  },
+  "/filter/by_name?name=%D0%94%D0%B2%D0%BE%D0%B9%D0%BD%D0%B8%D0%BA&page=1&per_page=24": {
+    "data": [
+      {
+        "id": 400,
+        "name": "Двойник",
+        "year": 2026
+      },
+      {
+        "id": 401,
+        "name": "Двойник",
+        "year": 2026
+      }
+    ],
+    "meta": {
+      "last_page": 1
+    }
+  }
+}

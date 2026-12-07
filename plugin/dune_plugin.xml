@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<dune_plugin>
+  <type>php</type>
+  <name>cbilling_media_library_test</name>
+  <caption>Медиатека</caption>
+  <version>1.0.0</version>
+  <version_index>1000</version_index>
+  <check_update>
+    <schema>2</schema>
+    <url>https://raw.githubusercontent.com/Juniperuscommunus/Mediateka_cbilling/main/update_info.xml</url>
+    <timeout>21600</timeout><required>no</required><auto>yes</auto>
+    <dont_ask_confirmations>no</dont_ask_confirmations>
+  </check_update>
+  <release_date>2026.12.07</release_date>
+  <icon_url>plugin_file://icons/plugin-icon.png</icon_url>
+  <debug>false</debug>
+  <params><program>main.php</program><movie_suppliers>cbml_library</movie_suppliers></params>
+  <entry_points><entry_point>
+    <parent_media_url>setup://applications</parent_media_url>
+    <media_url>home</media_url>
+    <caption>Медиатека</caption>
+    <icon_url>plugin_file://icons/cover-transparent.png</icon_url>
+    <badge_icon_url>plugin_file://icons/plugin-icon.png</badge_icon_url>
+    <small_icon_url>plugin_file://icons/plugin-icon.png</small_icon_url>
+    <override_default_badge>yes</override_default_badge>
+    <actions><key_enter><type>plugin_open_folder</type></key_enter></actions>
+  </entry_point></entry_points>
+  <embeddable_plugin_folders>
+    <enabled>yes</enabled>
+    <topmenu_enabled>yes</topmenu_enabled>
+    <update_action><type>plugin_handle_user_input</type><params>
+      <handler_id>cbml</handler_id><control_id>prepare</control_id>
+    </params></update_action>
+  </embeddable_plugin_folders>
+  <global_actions>
+    <install><type>plugin_handle_user_input</type><params><handler_id>cbml</handler_id><control_id>prepare</control_id></params></install>
+    <update><type>plugin_handle_user_input</type><params><handler_id>cbml</handler_id><control_id>prepare</control_id></params></update>
+    <boot_end><type>plugin_handle_user_input</type><params><handler_id>cbml</handler_id><control_id>boot</control_id></params></boot_end>
+    <uninstall><type>plugin_handle_user_input</type><params><handler_id>cbml</handler_id><control_id>uninstall</control_id></params></uninstall>
+  </global_actions>
+  <public_actions>
+    <action id="open"><type>plugin_handle_user_input</type><params><handler_id>cbml</handler_id><control_id>open</control_id></params></action>
+    <action id="attach"><type>plugin_handle_user_input</type><params><handler_id>cbml</handler_id><control_id>attach</control_id></params></action>
+    <action id="detach"><type>plugin_handle_user_input</type><params><handler_id>cbml</handler_id><control_id>detach</control_id></params></action>
+  </public_actions>
+  <operation_timeout><default>45</default></operation_timeout>
+</dune_plugin>
