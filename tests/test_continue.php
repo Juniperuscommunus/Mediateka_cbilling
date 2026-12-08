@@ -11,6 +11,7 @@ require getenv('CBML_TEST_FIRMWARE_ROOT').'/movies/custom_dunemdb.php';
 require dirname(__FILE__).'/../plugin/lib/menu.php';
 require dirname(__FILE__).'/../plugin/lib/api.php';
 require dirname(__FILE__).'/../plugin/lib/continue.php';
+require getenv('CBML_TEST_FIRMWARE_ROOT').'/lib/text_utils.php';
 $checks=0;
 function check($ok,$caption) { global $checks; if(!$ok) throw new Exception('FAIL '.$caption); ++$checks; }
 class GenreMoviesScreen { }
@@ -149,6 +150,14 @@ $mirrored=CbmlStore::read($mirror);check($mirrored['data']['pane']['rows'][1]['t
 CbmlContinue::syncViews($base,true);
 check(!is_file($mirror) && CbmlStore::read($native.'/movies_all.json')===$updated,'uninstall removes only own mirror');
 function removeContinueFixture($path){foreach(scandir($path) as $name){if($name==='.'||$name==='..')continue;$p=$path.'/'.$name;if(is_dir($p))removeContinueFixture($p);else unlink($p);}rmdir($path);}
+$translatedView=$updated;
+$translatedView['data']['pane']['rows'][0]['title']='%tr%item_continue';
+$translatedView['data']['pane']['rows'][1]['title']='%tr%genre_comedy';
+CbmlStore::write($native.'/movies_all.json',$translatedView);CbmlContinue::syncViews($base);
+$fixed=CbmlStore::read($mirror);
+check($fixed['data']['pane']['rows'][0]['title']===T::tr2global('%tr%item_continue','shell_ext'),'cached Continue category uses the native translation namespace');
+check($fixed['data']['pane']['rows'][1]['title']===T::tr2global('%tr%genre_comedy','shell_ext'),'cached genre uses the native translation namespace');
+check(CbmlStore::read($native.'/movies_all.json')===$translatedView,'native translation markers stay unchanged in the original EPF');
 removeContinueFixture($base);
 
 $raw=json_encode(array('rows_menu_items'=>array(array('type'=>'plugin','name'=>'shell_ext',
@@ -172,5 +181,12 @@ $update=CbmlContinue::qualify(array('handler_string_id'=>'plugin_update_rows_inf
     'data'=>array('info'=>array('mask_url'=>'plugin_file://icons/mask.png'))),$url);
 check($update['plugin_name']===CbmlMenu::PLUGIN,'info update targets the visible own Continue screen');
 check($update['data']['info']['mask_url']==='plugin_file://%shell_ext%/icons/mask.png','display updates retain native image resources');
+
+$texts=array('%tr%genre_comedy','%tr%item_popular','%tr%item_continue_watching','%tr%new_firmware_key');
+foreach($texts as $text)check(CbmlContinue::qualify($text)===T::tr2global($text,'shell_ext'),'source translation contract: '.$text);
+$qualified=CbmlContinue::qualify(array('title'=>'%tr%genre_comedy','data'=>array('caption'=>'%tr%item_popular'),'id'=>'Comedy','year'=>'2025+','custom'=>'My category'));
+check($qualified['data']['caption']===T::tr2global('%tr%item_popular','shell_ext'),'nested native captions are qualified');
+check($qualified['id']==='Comedy' && $qualified['year']==='2025+' && $qualified['custom']==='My category','ids, year categories and user captions retain their original bytes');
+check(CbmlContinue::qualify($qualified)===$qualified,'translation qualification is idempotent');
 
 echo 'PASS continue '.$checks." checks\n";

@@ -109,6 +109,10 @@ class CbmlContinue {
     }
     public static function qualify($node,$continueUrl=null) {
         if (is_string($node)) {
+            /* Native T::tr2global uses this explicit source-plugin namespace.
+               A mirrored EPF must not resolve shell_ext keys in our dictionary. */
+            if (strpos($node,'%tr%')===0)
+                return '%ext%<key_global>shell_ext_plugin_'.substr($node,4).'</key_global>';
             if (strpos($node,'plugin_file://')===0 && strpos($node,'plugin_file://%')!==0)
                 return 'plugin_file://%shell_ext%/'.substr($node,14);
             return $node;

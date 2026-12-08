@@ -31,7 +31,7 @@ function cbml_button($id, $text, $action) {
         'params' => array('button_caption_centered' => true));
 }
 function cbml_message($text) {
-    return cbml_action(SHOW_DIALOG_ACTION_ID, array('title' => 'Медиатека 1.0.3',
+    return cbml_action(SHOW_DIALOG_ACTION_ID, array('title' => 'Медиатека 1.0.4',
         'defs' => array(cbml_label($text), cbml_button('close', 'OK',
             cbml_action(CLOSE_DIALOG_AND_RUN_ACTION_ID, array('post_action' => null)))),
         'close_by_return' => true, 'initial_sel_ndx' => 1, 'preferred_width' => 1100));
@@ -264,7 +264,7 @@ class CbmlFw extends DunePluginFw
         if ($url === 'cbml_series') { $this->startCatalog(); return $this->rows('series'); }
         if (preg_match('/^cat:(movies|series):[0-9]+:[0-9]+$/D', $url)) return $this->categoryView($url);
         if ($url !== '' && $url !== 'home') throw new Exception('FOLDER_UNKNOWN');
-        return $this->controls(array(cbml_label('Медиатека 1.0.3'),
+        return $this->controls(array(cbml_label('Медиатека 1.0.4'),
             cbml_label($this->key() === '' ? 'Сначала укажите ключ доступа.' : 'Ключ доступа сохранён.'),
             cbml_button('settings', 'Настройки доступа к cbilling', cbml_input('settings')),
             cbml_button('attach', 'Добавить Медиатеку в «Фильмы» и «Сериалы»', cbml_input('attach')),
