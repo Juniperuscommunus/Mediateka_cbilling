@@ -288,11 +288,24 @@ must_fail(function() use ($malformed, $q) { CbmlRelay::requestParams($malformed,
 check(CbmlRelay::safeHeader("Content-Range: bytes 100-199/1000\r\n") === 'Content-Range: bytes 100-199/1000', 'forward content range');
 check(CbmlRelay::safeHeader("Location: https://media.invalid/?token=fixture-private-token\r\n") === null, 'never expose upstream Location');
 must_fail(function() { CbmlRelay::safeHeader("Content-Type: application/dash+xml\r\n"); }, 'STREAM_FORMAT_UNSUPPORTED');
+foreach(array('movies','series') as $tab) {
+    $forward=call_fw('handle_user_input',array('handler_id'=>'cbml','control_id'=>'topmenu_popup',
+        'selected_topmenu_item_id'=>'plugin:'.CbmlMenu::PLUGIN.':'.$tab.'_all'));
+    check($forward['data']['plugin_name']==='shell_ext' &&
+        $forward['data']['params']['handler_id']==='entry' && $forward['data']['params']['control_id']==='topmenu_popup' &&
+        $forward['data']['params']['selected_topmenu_item_id']==='plugin:shell_ext:'.$tab.'_all',
+        'All tile uses the actual native popup handler: '.$tab);
+}
 $attach = call_fw('handle_user_input', array('control_id' => 'attach'));
 check($attach['data']['handler_string_id'] === PLUGIN_REFRESH_ENTRY_POINTS_ACTION_ID, 'attach refreshes cached launcher artwork');
 $chain = $attach['data']['data']['post_action'];
 foreach (array('cbml_movies', 'cbml_series') as $id) {
     check($chain['data']['epf_id'] === $id && $chain['data']['mapped_plugin_name'] === CbmlMenu::PLUGIN, 'own EPF mapping: ' . $id); $chain = $chain['data']['post_action'];
+}
+foreach(array('series_all','movies_all') as $id) {
+    check($chain['plugin_name']===CbmlMenu::PLUGIN && $chain['data']['epf_id']===$id && $chain['data']['mapped_plugin_name']==='',
+        'unsupported fixture restores native All mapping: '.$id);
+    $chain=$chain['data']['post_action'];
 }
 check($chain['handler_string_id'] === PLUGIN_UPDATE_ROWS_MENU_ACTION_ID, 'native tabs reload after attach');
 call_fw('handle_user_input', array('control_id' => 'detach'));
@@ -397,7 +410,7 @@ check(strpos($previewJson,'info_ntitle')===false,'identical original title is no
 $previewReflection=new ReflectionMethod('MovieHelper','do_get_info_children');
 check(sha1_file($previewReflection->getFileName())===sha1_file(getenv('CBML_TEST_FIRMWARE_ROOT').'/movies/movie_helper.php'),'preview executes unmodified firmware MovieHelper renderer');
 $manifest=simplexml_load_file(dirname(__FILE__).'/../plugin/dune_plugin.xml');
-check((string)$manifest->version==='1.0.2' && (int)$manifest->version_index===1002,'release manifest is 1.0.2 with monotonic update index');
+check((string)$manifest->version==='1.0.3' && (int)$manifest->version_index===1003,'release manifest is 1.0.3 with monotonic update index');
 check((string)$manifest->check_update->schema==='2' && (string)$manifest->check_update->auto==='yes' && (string)$manifest->check_update->dont_ask_confirmations==='no','native automatic update check retains installation confirmation');
 check(strpos((string)$manifest->check_update->url,'Juniperuscommunus/Mediateka_cbilling/main/update_info.xml')!==false,'update feed points only to the project repository');
 

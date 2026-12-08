@@ -76,6 +76,32 @@ $nativeList = new ListHelper(); $nativeMenu = $nativeList->edit_sections(CbmlSer
 set_include_path(getenv('CBML_TEST_FIRMWARE_ROOT').PATH_SEPARATOR.get_include_path());
 require_once 'lib/abstract_controls_screen.php';
 require_once 'movies/setup_extensions_screen.php';
+require_once 'movies/services_common.php';
+/* GenreRowsScreen::collect_all_suppliers uses the LAST effective id for All.
+   Exercise its actual ServicesCommon resolver, not merely a set of ids. */
+$nativeIds=array('Netflix','AppleTV','Netflix-AppleTV');
+$localId=CbmlServices::ID;
+$enabledIds=CbmlServices::effectiveIds($nativeIds,true);
+check($enabledIds===array('Netflix','AppleTV',$localId,'Netflix-AppleTV'),'local service precedes native aggregate');
+check(CbmlServices::effectiveIds($enabledIds,true)===$enabledIds,'aggregate repair is idempotent');
+check(CbmlServices::effectiveIds($enabledIds,false)===$nativeIds,'disable preserves exact native effective sequence');
+check(CbmlServices::effectiveIds(array_merge($nativeIds,array($localId)),true)===$enabledIds,'repair 1.0.2 trailing local id');
+check(CbmlServices::effectiveIds(array('Netflix','AppleTV',$localId,'Netflix-AppleTV-'.$localId),true)===array('Netflix','AppleTV',$localId,'Netflix-AppleTV-'.$localId),'keep worker aggregate verbatim so movie_tops keys still match');
+$nativeServices=array('Netflix'=>(object)array('id'=>'Netflix'),
+    'AppleTV'=>(object)array('id'=>'AppleTV'),$localId=>CbmlServices::definition());
+$workerIds=array('Netflix','AppleTV',$localId,'Netflix-AppleTV-'.$localId);
+$workerSuppliers=array();$afterSuppliers=array();$afterIds=CbmlServices::effectiveIds($workerIds,true);
+ServicesCommon::append_sup_ids($workerSuppliers,end($workerIds),$nativeServices,$workerIds);
+ServicesCommon::append_sup_ids($afterSuppliers,end($afterIds),$nativeServices,$afterIds);
+check($workerSuppliers===$afterSuppliers,'All lookup retains exact native movie_tops supplier key after worker restart');
+foreach(array(true,false) as $on) {
+    $effective=CbmlServices::effectiveIds($enabledIds,$on);$suppliers=array();
+    ServicesCommon::append_sup_ids($suppliers,end($effective),$nativeServices,$effective);
+    check($suppliers===array('Netflix','AppleTV'),'All retains native suppliers when local service toggles');
+}
+check(CbmlServices::effectiveIds(array('Netflix','Netflix'),true)===array('Netflix',$localId,'Netflix'),'single-service duplicate aggregate remains last');
+check(CbmlServices::effectiveIds(array($localId,$localId),true)===array($localId,$localId),'local-only native duplicate aggregate remains unchanged');
+check(CbmlServices::effectiveIds(array('Netflix','AppleTV','Netflix-AppleTV-'.$localId),false)===array('Netflix','AppleTV','Netflix-AppleTV-'.$localId),'native worker owns the compound aggregate during disable/uninstall');
 $nativeSettings = new SetupExtensionsScreen();
 MainHelper::$list_helper = $nativeList;
 check($nativeSettings->get_handler_id()==='controls_setup_extensions','native controls handler uses its real prefix');

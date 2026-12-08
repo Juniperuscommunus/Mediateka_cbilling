@@ -117,7 +117,7 @@ class CbmlServices {
         }
         $enabled = !$remove && $this->enabled();
         $def->services = self::withId($def->services,!$remove);
-        $eff->services = self::withId($eff->services,$enabled);
+        $eff->services = self::effectiveIds($eff->services,$enabled);
         $eff->ordered_services = self::withId($eff->ordered_services,$enabled,$cfg['order']);
         $changed = self::writeJson($origPath,$origRaw,$orig);
         $changed = self::writeJson($defPath,$defRaw,$def) || $changed;
@@ -133,9 +133,10 @@ class CbmlServices {
             $icon = $store.'/icons/small/'.self::ID.'.png'; CbmlMenu::assertMutable($icon);
             if (is_file($icon) && file_get_contents($icon) === file_get_contents($this->root.'/icons/service-icon.png')) @unlink($icon);
         }
+        $continueChanged = class_exists('CbmlContinue',false) ? CbmlContinue::syncViews($this->base,$remove) : false;
         $menu = new CbmlMenu($this->base,$this->data);
         $menuChanged = $menu->apply($enabled,$eff->ordered_services);
-        if ($menuChanged) {
+        if ($menuChanged || $continueChanged) {
             /* The shell consumes .update files and this flag; a direct cache edit
                alone does not invalidate its already loaded rows menu. */
             foreach (array('movies','series') as $tab) {
@@ -146,7 +147,20 @@ class CbmlServices {
             CbmlMenu::assertMutable($flag);
             if (is_dir(dirname($flag))) @file_put_contents($flag,'1');
         }
-        return $changed || $effChanged || $menuChanged;
+        return $changed || $effChanged || $menuChanged || $continueChanged;
+    }
+    /* The final effective id is the firmware-computed All aggregate.
+       Preserve it verbatim: movie_tops cache keys include this exact supplier
+       set, even when the native worker included our supplier in the compound.
+       Only relocate/remove the individual local service entry. */
+    public static function effectiveIds($ids,$enabled) {
+        $native=array_values(array_filter($ids,function($id) {
+            return $id !== CbmlServices::ID;
+        }));
+        if (!$enabled) return $native;
+        if (!$native) return $ids ? array(self::ID,self::ID) : array(self::ID,'all');
+        array_splice($native,count($native)-1,0,array(self::ID));
+        return $native;
     }
     public static function withId($ids,$enabled,$order = array()) {
         $ids = array_values(array_filter($ids,function($id) { return $id !== CbmlServices::ID; }));

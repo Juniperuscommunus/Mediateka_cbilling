@@ -63,13 +63,23 @@ class CbmlMenu
         }
     }
 
-    public static function merge($raw, $tab, $enable, $order = null)
+    public static function merge($raw, $tab, $enable, $order = null, $allProxy = false)
     {
         $doc = json_decode($raw);
         if (!is_object($doc) || !isset($doc->rows_menu_items)) throw new Exception('MENU_INVALID');
         self::validateItems($doc->rows_menu_items);
         $items = array();
-        foreach ($doc->rows_menu_items as $item) if (!self::owned($item)) $items[] = $item;
+        foreach ($doc->rows_menu_items as $item) if (!self::owned($item)) {
+            if(isset($item->epf_id,$item->name) && $item->epf_id===$tab.'_all') {
+                if($allProxy && ($item->name==='shell_ext' || isset($item->cbml_native_all_owner))) {
+                    if(!isset($item->cbml_native_all_owner))$item->cbml_native_all_owner=$item->name;
+                    $item->name=self::PLUGIN;
+                } elseif(!$allProxy && isset($item->cbml_native_all_owner)) {
+                    $item->name=$item->cbml_native_all_owner;unset($item->cbml_native_all_owner);
+                }
+            }
+            $items[] = $item;
+        }
         if ($enable) {
             $at = count($items);
             if (is_array($order)) {
@@ -114,7 +124,8 @@ class CbmlMenu
                 $path = $this->path($tab);
                 $old = @file_get_contents($path);
                 if ($old === false) throw new Exception('MENU_READ_FAILED_' . strtoupper($tab));
-                $new = self::merge($old, $tab, $enable, $order);
+                $allProxy=is_file($this->base.'/flashdata/plugins_epfs/'.self::PLUGIN.'/'.$tab.'_all.json');
+                $new = self::merge($old, $tab, $enable, $order, $allProxy);
                 $plans[$tab] = array('path' => $path, 'old' => $old, 'new' => $new,
                     'tmp' => $path . '.cbml.' . getmypid(), 'mode' => fileperms($path) & 0777);
                 /* The native worker stages its replacement here before the GUI
@@ -122,7 +133,7 @@ class CbmlMenu
                 if (is_file($path.'.update')) {
                     $pending = $path.'.update'; $raw = file_get_contents($pending);
                     $plans[$tab.'_pending'] = array('path'=>$pending,'old'=>$raw,
-                        'new'=>self::merge($raw,$tab,$enable,$order),
+                        'new'=>self::merge($raw,$tab,$enable,$order,$allProxy),
                         'tmp'=>$pending.'.cbml.'.getmypid(),'mode'=>fileperms($pending)&0777);
                 }
             }

@@ -4,6 +4,7 @@ ini_set('display_errors','0'); error_reporting(0);
 $root = dirname(dirname(__FILE__));
 require_once $root.'/lib/menu.php'; require_once $root.'/lib/api.php';
 require_once $root.'/lib/catalog.php'; require_once $root.'/lib/services.php';
+require_once $root.'/lib/continue.php';
 function cbml_get($a,$k,$d=null) { return is_array($a)&&isset($a[$k])?$a[$k]:$d; }
 $base = rtrim((string)getenv('FS_PREFIX'),'/');
 $data = $base.'/flashdata/plugins_data/'.CbmlMenu::PLUGIN;

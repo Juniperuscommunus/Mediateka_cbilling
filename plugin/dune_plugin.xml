@@ -3,15 +3,15 @@
   <type>php</type>
   <name>cbilling_media_library_test</name>
   <caption>Медиатека</caption>
-  <version>1.0.2</version>
-  <version_index>1002</version_index>
+  <version>1.0.3</version>
+  <version_index>1003</version_index>
   <check_update>
     <schema>2</schema>
     <url>https://raw.githubusercontent.com/Juniperuscommunus/Mediateka_cbilling/main/update_info.xml</url>
     <timeout>21600</timeout><required>no</required><auto>yes</auto>
     <dont_ask_confirmations>no</dont_ask_confirmations>
   </check_update>
-  <release_date>2026.12.07</release_date>
+  <release_date>2026.12.08</release_date>
   <icon_url>plugin_file://icons/plugin-icon.png</icon_url>
   <debug>false</debug>
   <params><program>main.php</program><movie_suppliers>cbml_library</movie_suppliers></params>

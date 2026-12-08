@@ -58,10 +58,11 @@ def build():
         else:
             print('Scoped validation: services/menu integration; full r25 UI suite not run', flush=True)
         subprocess.run([str(PHP), str(stage / 'tests/test_services.php')], check=True, env=test_env)
+        subprocess.run([str(PHP), str(stage / 'tests/test_continue.php')], check=True, env=test_env)
         subprocess.run([str(PHP), '-n', str(stage / 'tests/test_relay.php')], check=True)
     RELEASE.mkdir(exist_ok=True)
     plugin_files = sorted(p for p in (ROOT / 'plugin').rglob('*') if p.is_file())
-    expected = {'lib/services.php', 'bin/service_guard.php', 'lib/preview.php', 'lib/metadata.php', 'icons/loading.png', 'icons/missing.png', 'icons/plugin-icon.png', 'icons/service-icon.png', 'icons/cover-transparent.png', 'icons/service.png', 'lib/catalog.php', 'bin/catalog_worker.php', 'icons/next.png', 'icons/previous.png', 'bin/movie_suppliers_update.sh', 'icons/logo.png', 'www/cgi-bin/stream', 'lib/menu.php', 'lib/firmware_ui.php', 'lib/control_adapter.php', 'lib/native.php', 'main.php', 'lib/relay.php', 'www/cgi-bin/stream.php', 'lib/api.php', 'bin/supplier.sh', 'www/cgi-bin/php.ini', 'dune_plugin.xml'}
+    expected = {'lib/continue.php', 'lib/continue_screen.php', 'bin/continue_native.php', 'lib/services.php', 'bin/service_guard.php', 'lib/preview.php', 'lib/metadata.php', 'icons/loading.png', 'icons/missing.png', 'icons/plugin-icon.png', 'icons/service-icon.png', 'icons/cover-transparent.png', 'icons/service.png', 'lib/catalog.php', 'bin/catalog_worker.php', 'icons/next.png', 'icons/previous.png', 'bin/movie_suppliers_update.sh', 'icons/logo.png', 'www/cgi-bin/stream', 'lib/menu.php', 'lib/firmware_ui.php', 'lib/control_adapter.php', 'lib/native.php', 'main.php', 'lib/relay.php', 'www/cgi-bin/stream.php', 'lib/api.php', 'bin/supplier.sh', 'www/cgi-bin/php.ini', 'dune_plugin.xml'}
     for source in plugin_files:
         if source.suffix in {'.php', '.xml', '.ini', '.sh'} or source.name == 'stream':
             raw = source.read_bytes()
@@ -72,14 +73,14 @@ def build():
     actual = {p.relative_to(ROOT / 'plugin').as_posix() for p in plugin_files}
     if actual != expected:
         raise RuntimeError(f'Package allowlist mismatch: {actual ^ expected}')
-    package = RELEASE / 'dune_plugin_mediateka_cbilling_1.0.2.zip'
+    package = RELEASE / 'dune_plugin_mediateka_cbilling_1.0.3.zip'
     with zipfile.ZipFile(package, 'w', zipfile.ZIP_DEFLATED) as z:
         for p in plugin_files:
             info = zipfile.ZipInfo(p.relative_to(ROOT / 'plugin').as_posix())
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = (0o100755 if p.name in {'stream', 'supplier.sh', 'movie_suppliers_update.sh'} else 0o100644) << 16
             z.writestr(info, p.read_bytes())
-    update_package = RELEASE / 'dune_plugin_mediateka_cbilling_1.0.2.tar.gz'
+    update_package = RELEASE / 'dune_plugin_mediateka_cbilling_1.0.3.tar.gz'
     with tarfile.open(update_package, 'w:gz') as archive:
         for p in plugin_files:
             info = archive.gettarinfo(str(p), p.relative_to(ROOT / 'plugin').as_posix())
@@ -94,16 +95,16 @@ def build():
   <schema>2</schema><name>cbilling_media_library_test</name>
   <next_check_update_timeout>21600</next_check_update_timeout>
   <plugin_version_descriptor>
-    <version_index>1002</version_index><version>1.0.2</version>
+    <version_index>1003</version_index><version>1.0.3</version>
     <beta>no</beta><critical>no</critical>
     <url>https://raw.githubusercontent.com/Juniperuscommunus/Mediateka_cbilling/main/packages/{update_package.name}</url>
     <md5>{hashlib.md5(payload).hexdigest()}</md5><size>{len(payload)}</size>
-    <caption>Медиатека cbilling 1.0.2</caption>
+    <caption>Медиатека cbilling 1.0.3</caption>
   </plugin_version_descriptor>
 </dune_plugin_update_info>
 '''
     (ROOT / 'update_info.xml').write_text(feed, encoding='utf-8', newline='\n')
-    sources = RELEASE / 'mediateka_cbilling_1.0.2_sources.zip'
+    sources = RELEASE / 'mediateka_cbilling_1.0.3_sources.zip'
     with zipfile.ZipFile(sources, 'w', zipfile.ZIP_DEFLATED) as z:
         for p in plugin_files + sorted((ROOT / 'tests').rglob('*.php')) + sorted((ROOT / 'tests').rglob('*.json')) + [
                 ROOT / 'build.py', ROOT / 'README_RU.md', ROOT / 'VALIDATION_RU.md', ROOT / 'update_info.xml']:
