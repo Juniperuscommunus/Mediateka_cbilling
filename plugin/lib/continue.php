@@ -8,6 +8,7 @@ class CbmlContinue {
             'MovieListScreen'=>array('get_rows'=>2,'get_folder_view'=>2),
             'GenreRowsScreen'=>array('get_folder_view_for_epf'=>3),
             'MovieHelper'=>array('filter_mdb_movie_objects'=>3),
+            'RowsScreenCommon'=>array('enter_row_item'=>3,'update_rows_info'=>3),
             'WatchHistory'=>array('get_continue_watch_movie_objects'=>0),
             'CustomDunemdb'=>array('is_user_movie_id'=>1,'ensure_movie_cached'=>1));
         foreach($methods as $class=>$spec) foreach($spec as $name=>$count) {
@@ -29,7 +30,7 @@ class CbmlContinue {
             if(!is_file($firmware.'/'.$file)) return false;
             $stamp.=sha1_file($firmware.'/'.$file);
         }
-        $stamp.=sha1_file($root.'/bin/continue_native.php');$stamp=sha1($stamp);
+        $stamp.=sha1_file($root.'/bin/continue_native.php').sha1_file(__FILE__);$stamp=sha1($stamp);
         $cached=CbmlStore::read($data.'/continue_compat.json',array());
         if(isset($cached['stamp'],$cached['compatible'],$cached['checked']) && $cached['stamp']===$stamp
             && ($cached['compatible'] || time()-$cached['checked']<60)) return (bool)$cached['compatible'];
@@ -101,6 +102,10 @@ class CbmlContinue {
         if (!is_array($fallback) || !isset($fallback['params'])) throw new Exception('CONTINUE_CALLBACK_INVALID');
         unset($input['cbml_fallback'],$input['native_control']);
         $fallback['params']=array_merge($input,$fallback['params']);
+        if(is_array($url) && isset($url['filter']) && $url['filter']==='all_continue') {
+            unset($input['handler_id'],$input['control_id']);
+            return self::action('continue_all_enter',$input);
+        }
         $fallback['plugin_name']='shell_ext'; return $fallback;
     }
     public static function open($series) {
@@ -120,6 +125,15 @@ class CbmlContinue {
         if (!is_array($node)) return $node;
         foreach ($node as $key=>$value) $node[$key]=self::qualify($value,$continueUrl);
         if (isset($node['handler_string_id'])) {
+            if(isset($node['params']['supplier_id'],$node['params']['wh_uid'])
+                && $node['params']['supplier_id']==='cbml_library'
+                && empty($node['params']['control_id'])
+                && preg_match('/^cbml_library:([a-zA-Z0-9-]+):(-?[0-9]+):(-?[0-9]+):[a-f0-9]+$/D',$node['params']['wh_uid'],$m)) {
+                $node['params']['handler_id']='cbml';$node['params']['control_id']='play_native';
+                $node['params']['movie_id']=$m[1];$node['params']['chosen_s']=(int)$m[2];
+                $node['params']['chosen_e']=(int)$m[3];$node['plugin_name']=CbmlMenu::PLUGIN;
+            }
+
             if (isset($node['params']['handler_id']) && $node['params']['handler_id']==='cbml_continue') {
                 $node['params']['native_control']=$node['params']['control_id'];
                 $node['params']['handler_id']='cbml'; $node['params']['control_id']='continue_input';
@@ -140,6 +154,7 @@ class CbmlContinue {
         $files=array($base.'/config/watch_history/timestamp',
             $base.'/config/services_effective_config.json');
         foreach((array)glob($base.'/config/lcfg_*categories*.txt') as $path)$files[]=$path;
+        foreach((array)glob($base.'/config/watch_history/*') as $path)if(is_file($path))$files[]=$path;
         foreach($files as $path)$parts[]=is_file($path)?sha1_file($path):'-';
         foreach(array('movie_tops.json','movie_tops_params.json') as $name) {
             $path=$base.'/flashdata/dunemdb_cache/'.$name;
@@ -198,6 +213,8 @@ class CbmlContinue {
             } elseif(is_array($view)) {
                 if(!is_dir(dirname($mirror)))@mkdir(dirname($mirror),0775,true);
                 $patched=self::qualify(self::patchView($view,$series));
+                if(isset($patched['data']['actions']['plugin_rows_info_update']))
+                    $patched['data']['actions']['plugin_rows_info_update']=self::action('continue_all_info',array('tab'=>$tab));
                 $revision=sha1(json_encode($patched));
                 $patched['data']['actions']['timer']=self::action('continue_all_tick',
                     array('tab'=>$tab,'revision'=>$revision));
@@ -209,7 +226,7 @@ class CbmlContinue {
         return $changed;
     }
     public static function run($base,$data,$root,$firmware,$op,$input,$url) {
-        if (!self::owns($url)) throw new Exception('CONTINUE_URL_INVALID');
+        if (!self::owns($url) && !in_array($url,array('movies_all','series_all'),true)) throw new Exception('CONTINUE_URL_INVALID');
         $request=array('firmware'=>$firmware,'op'=>$op,'input'=>$input,'url'=>$url,
             'cookies'=>CbmlStore::read($data.'/continue_cookies.json',array()));
         $php=$base.'/firmware_ext/php/php-cgi';

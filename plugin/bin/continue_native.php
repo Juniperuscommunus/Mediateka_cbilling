@@ -47,6 +47,14 @@ try {
             $value[$tab]=MainHelper::$genre_rows_screen->get_folder_view_for_epf(
                 $series,'all',$cookies);
     }
+    else if ($op==='all_enter') {
+        $native=(object)$input;
+        $value=RowsScreenCommon::enter_row_item($native,$cookies,0);
+    }
+    else if ($op==='all_info') {
+        $native=(object)$input;
+        $value=RowsScreenCommon::update_rows_info($native,true);
+    }
     else if ($op==='get_folder_view') $value=$host->get_folder_view($url,$cookies);
     else if ($op==='get_next_folder_view') $value=$host->get_next_folder_view($url,$cookies);
     else if ($op==='get_regular_folder_items') {

@@ -243,7 +243,12 @@ check(count($vod['series']) === 2, 'season playlist supports automatic next epis
 $ep4 = call_fw('handle_user_input', array('control_id' => 'play_native', 'movie_id' => $showmid, 'chosen_s' => 2, 'chosen_e' => 4));
 check($ep4['data']['data']['vod_info']['initial_series_ndx'] === 1, 'chosen episode sets correct playlist index');
 check(strpos($url, 'http://127.0.0.1/') === 0 && strpos($url, '/cgi-bin/plugins/') !== false && strpos($url, '&s=2&e=3') !== false, 'loopback CGI selects season and episode');
-check(strpos(json_encode($vod), 'media.invalid') === false && $vod['recent_plugin'] === 'shell_ext' && $vod['series'][0]['mdb_info']['movie_id'] === $showmid, 'native history identity without remote credentials');
+check(strpos(json_encode($vod), 'media.invalid') === false && $vod['recent_plugin'] === CbmlMenu::PLUGIN && $vod['series'][0]['mdb_info']['movie_id'] === $showmid, 'native history identity without remote credentials');
+check($vod['recent_action_params']['handler_id']==='cbml' && $vod['recent_action_params']['control_id']==='play_native','history saves an executable resume command');
+$resumeInput=$vod['recent_action_params'];$resumeInput['wh_pos']=79;$resumeInput['wh_uid']='cbml_library:'.$showmid.':2:4:abcdef';$resumeInput['wh_e']=4;
+$resumed=call_fw('handle_user_input',$resumeInput);
+check($resumed['data']['data']['vod_info']['initial_series_ndx']===1,'history resumes current episode rather than original episode');
+check($resumed['data']['data']['vod_info']['initial_position_ms']===79000,'history resume offset uses milliseconds');
 $hover = call_fw('handle_user_input', array('control_id' => 'rows_info', 'item_id' => 'movie:100'));
 check($hover['data']['data']['info']['playback_urls'] === array(), 'hover returns no automatic playback');
 $moviePlay = call_fw('handle_user_input', array('control_id' => 'play_native', 'movie_id' => $mid));
@@ -410,7 +415,7 @@ check(strpos($previewJson,'info_ntitle')===false,'identical original title is no
 $previewReflection=new ReflectionMethod('MovieHelper','do_get_info_children');
 check(sha1_file($previewReflection->getFileName())===sha1_file(getenv('CBML_TEST_FIRMWARE_ROOT').'/movies/movie_helper.php'),'preview executes unmodified firmware MovieHelper renderer');
 $manifest=simplexml_load_file(dirname(__FILE__).'/../plugin/dune_plugin.xml');
-check((string)$manifest->version==='1.0.4' && (int)$manifest->version_index===1004,'release manifest is 1.0.4 with monotonic update index');
+check((string)$manifest->version==='1.0.5' && (int)$manifest->version_index===1005,'release manifest is 1.0.5 with monotonic update index');
 check((string)$manifest->check_update->schema==='2' && (string)$manifest->check_update->auto==='yes' && (string)$manifest->check_update->dont_ask_confirmations==='no','native automatic update check retains installation confirmation');
 check(strpos((string)$manifest->check_update->url,'Juniperuscommunus/Mediateka_cbilling/main/update_info.xml')!==false,'update feed points only to the project repository');
 

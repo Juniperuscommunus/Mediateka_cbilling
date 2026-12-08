@@ -405,8 +405,12 @@ class CbmlFw extends DunePluginFw
             }
         }
         $d = $api->movie($id);
-        $s = (int)cbml_get($input, 'chosen_s', cbml_get($input, 'season', -1));
-        $e = (int)cbml_get($input, 'chosen_e', cbml_get($input, 'episode', -1));
+        $s = (int)cbml_get($input, 'chosen_s', cbml_get($input, 'wh_s', cbml_get($input, 'season', -1)));
+        $e = (int)cbml_get($input, 'chosen_e', cbml_get($input, 'wh_e', cbml_get($input, 'episode', -1)));
+        if(isset($input['wh_uid']) && preg_match('/^cbml_library:[a-zA-Z0-9-]+:(-?[0-9]+):(-?[0-9]+):[a-f0-9]+$/D',$input['wh_uid'],$resume)) {
+            if(!isset($input['chosen_s']))$s=(int)$resume[1];
+            if(!isset($input['chosen_e']))$e=(int)$resume[2];
+        }
         if (isset($d['seasons']) && ($s < 0 || $e < 0)) {
             return CbmlNative::shell('entry', 'choose_season_episode', array(
                 'movie_id' => $mid, 'result_action' => json_encode(cbml_input('play_native', array('movie_id' => $mid, 'resolved_id' => $id)))));
@@ -436,8 +440,10 @@ class CbmlFw extends DunePluginFw
         }
         return cbml_action(PLUGIN_VOD_PLAY_ACTION_ID, array('vod_info' => array('id' => $mid, 'name' => $d['name'],
             'poster_url' => cbml_get($d, 'poster', ''), 'description' => cbml_get($d, 'description', ''),
-            'series' => $series, 'initial_series_ndx' => $initial, 'initial_position_ms' => 0,
-            'recent_plugin' => 'shell_ext', 'recent_action_params' => array('supplier_id' => CbmlNative::SUPPLIER))));
+            'series' => $series, 'initial_series_ndx' => $initial, 'initial_position_ms' => max(0,(int)cbml_get($input,'wh_pos',0))*1000,
+            'recent_plugin' => CbmlMenu::PLUGIN, 'recent_action_params' => array('handler_id'=>'cbml',
+                'control_id'=>'play_native','supplier_id'=>CbmlNative::SUPPLIER,
+                'movie_id'=>$mid,'resolved_id'=>$id))));
     }
     public function input($input) {
         $id = cbml_get($input, 'control_id', 'open');
@@ -452,6 +458,17 @@ class CbmlFw extends DunePluginFw
             $revision=isset($action['params']['revision'])?$action['params']['revision']:null;
             if($revision===cbml_get($input,'revision'))return null;
             return $this->refresh(null,$this->services()->enabled(),false);
+        }
+        if ($id === 'continue_all_enter') {
+            $tab=cbml_get($input,'series',0)?'series':'movies';
+            return CbmlContinue::run($this->base,$this->data,$this->root,$this->firmwareRoot(),
+                'all_enter',$input,$tab.'_all');
+        }
+        if ($id === 'continue_all_info') {
+            $tab=cbml_get($input,'tab');
+            if(!in_array($tab,array('movies','series'),true))return null;
+            return CbmlContinue::run($this->base,$this->data,$this->root,$this->firmwareRoot(),
+                'all_info',$input,$tab.'_all');
         }
         if ($id === 'continue_input') {
             $url=cbml_get($input,'cbml_continue_url',cbml_get($input,'parent_media_url'));

@@ -104,7 +104,7 @@ $input=$patched['data']['actions']['key_enter']['params'];$input['selected_row_i
 $input['selected_item_id']='more:0';$action=CbmlContinue::enter($input);
 check($action['plugin_name']===CbmlMenu::PLUGIN && CbmlContinue::owns($action['data']['media_url']),'All movies tile inside Continue uses compatible full list');
 $input['selected_item_id']='icon:0:0:movie';$action=CbmlContinue::enter($input);
-check($action['plugin_name']==='shell_ext' && $action['params']['handler_id']==='rows_genre_rows' && $action['params']['control_id']==='enter','ordinary card selection delegates to original native handler');
+check($action['plugin_name']===CbmlMenu::PLUGIN && $action['params']['control_id']==='continue_all_enter','Continue selection adapts native returned resume action');
 check($action['params']['selected_item_id']===$input['selected_item_id'],'selection context survives native delegation');
 $input['selected_header']=1;$input['selected_header_id']='all_continue';
 $action=CbmlContinue::enter($input);
@@ -127,7 +127,7 @@ foreach(array('main_plugin.php','movies/genre_movies_screen.php','movies/movie_l
     @mkdir(dirname($firmware.'/'.$file),0777,true);file_put_contents($firmware.'/'.$file,'fixture');
     $stamp.=sha1_file($firmware.'/'.$file);
 }
-$stamp.=sha1_file(dirname(__FILE__).'/../plugin/bin/continue_native.php');
+$stamp.=sha1_file(dirname(__FILE__).'/../plugin/bin/continue_native.php').sha1_file(dirname(__FILE__).'/../plugin/lib/continue.php');
 $data=$base.'/flashdata/plugins_data/'.CbmlMenu::PLUGIN;@mkdir($data,0777,true);
 CbmlStore::write($data.'/continue_compat.json',array('stamp'=>sha1($stamp),'compatible'=>true,'checked'=>time()));
 $native=$base.'/flashdata/plugins_epfs/shell_ext';@mkdir($native,0777,true);
@@ -140,6 +140,10 @@ $stamp0=CbmlContinue::sourceStamp($base);check($stamp0===CbmlContinue::sourceSta
 @mkdir($base.'/config/watch_history',0777,true);file_put_contents($base.'/config/watch_history/timestamp','a');
 $stamp1=CbmlContinue::sourceStamp($base);check($stamp1!==$stamp0,'history changes invalidate the native All snapshot');
 file_put_contents($base.'/config/watch_history/timestamp','b');check(CbmlContinue::sourceStamp($base)!==$stamp1,'same-size history timestamp updates are detected');
+$before=CbmlContinue::sourceStamp($base);file_put_contents($base.'/config/watch_history/000000.json','[]');
+check(CbmlContinue::sourceStamp($base)!==$before,'history chunk invalidates snapshot independently of timestamp');
+$before=CbmlContinue::sourceStamp($base);file_put_contents($base.'/config/watch_history/000000.json','{}');
+check(CbmlContinue::sourceStamp($base)!==$before,'same-size history chunk replacement invalidates snapshot');
 check(CbmlStore::read($native.'/movies_all.json')===$original,'original native EPF is never replaced by the proxy');
 check($mirrored['data']['pane']['rows'][1]===$original['data']['pane']['rows'][1],'mirror preserves other categories');
 check($mirrored['data']['actions']['key_enter']['plugin_name']===CbmlMenu::PLUGIN,'mirrored Enter is owned by plugin');
@@ -188,5 +192,18 @@ $qualified=CbmlContinue::qualify(array('title'=>'%tr%genre_comedy','data'=>array
 check($qualified['data']['caption']===T::tr2global('%tr%item_popular','shell_ext'),'nested native captions are qualified');
 check($qualified['id']==='Comedy' && $qualified['year']==='2025+' && $qualified['custom']==='My category','ids, year categories and user captions retain their original bytes');
 check(CbmlContinue::qualify($qualified)===$qualified,'translation qualification is idempotent');
+
+$legacy=array('handler_string_id'=>'plugin_handle_user_input','plugin_name'=>'shell_ext',
+ 'params'=>array('supplier_id'=>'cbml_library','wh_uid'=>'cbml_library:m-cbml-abc123-4722:-1:-1:abcdef','wh_pos'=>79));
+$fixed=CbmlContinue::qualify($legacy,$url);
+check($fixed['plugin_name']===CbmlMenu::PLUGIN && $fixed['params']['control_id']==='play_native','legacy cbilling history has executable callback');
+check($fixed['params']['movie_id']==='m-cbml-abc123-4722' && $fixed['params']['wh_pos']===79,'legacy movie and resume offset preserved');
+$legacy['params']['wh_uid']='cbml_library:m-cbml-abc123-6307:2:4:abcdef';
+$fixed=CbmlContinue::qualify($legacy,$url);
+check($fixed['params']['chosen_s']===2 && $fixed['params']['chosen_e']===4,'legacy series resumes exact episode');
+$other=$legacy;$other['params']['supplier_id']='other_supplier';
+check(CbmlContinue::qualify($other,$url)===$other,'other suppliers are not rewritten');
+$update=CbmlContinue::qualify(array('handler_string_id'=>'plugin_update_rows_info'),'movies_all');
+check($update['plugin_name']===CbmlMenu::PLUGIN,'All info update targets visible screen');
 
 echo 'PASS continue '.$checks." checks\n";
