@@ -206,4 +206,12 @@ check(CbmlContinue::qualify($other,$url)===$other,'other suppliers are not rewri
 $update=CbmlContinue::qualify(array('handler_string_id'=>'plugin_update_rows_info'),'movies_all');
 check($update['plugin_name']===CbmlMenu::PLUGIN,'All info update targets visible screen');
 
+check(CbmlContinue::actionResult(null,$url)===null,'native no-action result remains null');
+$checked=CbmlContinue::actionResult($legacy,$url);
+check($checked['params']['control_id']==='play_native','native action is validated and legacy callback qualified');
+foreach(array(array('type'=>'action','action'=>$legacy),(object)array('type'=>'action','action'=>$legacy),array('handler_string_id'=>'')) as $invalid) {
+    $rejected=false;try { CbmlContinue::actionResult($invalid,$url); } catch(Exception $e) { $rejected=$e->getMessage()==='CONTINUE_CALLBACK_INVALID'; }
+    check($rejected,'internal result envelope cannot be sent to GUI as an action');
+}
+
 echo 'PASS continue '.$checks." checks\n";

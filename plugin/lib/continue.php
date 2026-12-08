@@ -6,11 +6,11 @@ class CbmlContinue {
         $methods=array('MainPlugin'=>array('__construct'=>0),
             'GenreMoviesScreen'=>array('get_id'=>0,'get_open_action'=>2,'get_movie_id_range'=>2),
             'MovieListScreen'=>array('get_rows'=>2,'get_folder_view'=>2),
-            'GenreRowsScreen'=>array('get_folder_view_for_epf'=>3),
+            'GenreRowsScreen'=>array('get_folder_view_for_epf'=>3,'handle_user_input'=>2),
             'MovieHelper'=>array('filter_mdb_movie_objects'=>3),
-            'RowsScreenCommon'=>array('enter_row_item'=>3,'update_rows_info'=>3),
-            'WatchHistory'=>array('get_continue_watch_movie_objects'=>0),
-            'CustomDunemdb'=>array('is_user_movie_id'=>1,'ensure_movie_cached'=>1));
+            'RowsScreenCommon'=>array('enter_row_item'=>3,'update_rows_info'=>3,'parse_item_id'=>1),
+            'WatchHistory'=>array('get_continue_watch_movie_objects'=>0,'ensure_loaded'=>0),
+            'CustomDunemdb'=>array('is_user_movie_id'=>1,'ensure_movie_cached'=>1,'load_user_movie'=>2));
         foreach($methods as $class=>$spec) foreach($spec as $name=>$count) {
             if (!class_exists($class,false) || !method_exists($class,$name)) return false;
             $method=new ReflectionMethod($class,$name);
@@ -225,6 +225,11 @@ class CbmlContinue {
         }
         return $changed;
     }
+    public static function actionResult($value,$url) {
+        if($value!==null && (!is_array($value) || empty($value['handler_string_id'])
+            || !is_string($value['handler_string_id'])))throw new Exception('CONTINUE_CALLBACK_INVALID');
+        return self::qualify($value,$url);
+    }
     public static function run($base,$data,$root,$firmware,$op,$input,$url) {
         if (!self::owns($url) && !in_array($url,array('movies_all','series_all'),true)) throw new Exception('CONTINUE_URL_INVALID');
         $request=array('firmware'=>$firmware,'op'=>$op,'input'=>$input,'url'=>$url,
@@ -252,6 +257,9 @@ class CbmlContinue {
         $reply=json_decode($raw,true);
         if ($timedOut || !is_array($reply) || empty($reply['ok'])) throw new Exception('CONTINUE_UNAVAILABLE');
         if (isset($reply['cookies'])) CbmlStore::write($data.'/continue_cookies.json',$reply['cookies']);
-        return self::qualify(isset($reply['value']) ? $reply['value'] : null,$url);
+        $value=isset($reply['value']) ? $reply['value'] : null;
+        if(in_array($op,array('all_enter','all_info','handle_user_input'),true))
+            return self::actionResult($value,$url);
+        return self::qualify($value,$url);
     }
 }

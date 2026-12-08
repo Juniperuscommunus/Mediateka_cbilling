@@ -75,14 +75,32 @@ class CbmlNative {
         }
         return array('code' => 100, 'result' => $r);
     }
+    private static function metadataDirtyPath($base,$id) {
+        return $base.'/flashdata/plugins_data/'.CbmlMenu::PLUGIN.'/metadata_dirty/'.$id.'.json';
+    }
+    public static function enrich($base,$scope,$id,$metadata) {
+        $mid=self::id($scope,$id);$path=$base.'/flashdata/custom_mdb/user_movie/'.$mid.'.json';
+        $old=CbmlStore::read($path);
+        if(!is_array($old) || cbml_get(cbml_get($old,'result',array()),'id')!==$mid
+            || cbml_get(cbml_get(cbml_get($old,'result',array()),'cdesc',array()),'src')!=='plugin:'.CbmlMenu::PLUGIN)return null;
+        $doc=$old;
+        foreach(array('imgBackdrops','people','rating','sources') as $field)
+            if(!empty($metadata[$field]))$doc['result'][$field]=$metadata[$field];
+        if($doc!==$old)CbmlStore::write(self::metadataDirtyPath($base,$mid),1);
+        return array('id'=>$mid,'changed'=>CbmlStore::write($path,$doc,false));
+    }
     public static function open($base, $scope, $d, $metadata = array()) {
         $doc = self::document($scope, $d, $metadata); $id = $doc['result']['id'];
         $path = $base . '/flashdata/custom_mdb/user_movie/' . $id . '.json';
         $old = CbmlStore::read($path);
         if ($old !== null && cbml_get(cbml_get(cbml_get($old, 'result', array()), 'cdesc', array()), 'src') !== 'plugin:' . CbmlMenu::PLUGIN) throw new Exception('CUSTOM_CARD_CONFLICT');
+        foreach(array('imgBackdrops','people','rating','sources') as $field)
+            if(empty($metadata[$field]) && !empty($old['result'][$field]))$doc['result'][$field]=$old['result'][$field];
         $changed = CbmlStore::write($path, $doc, false);
+        $dirty=self::metadataDirtyPath($base,$id);
         $open = self::shell('entry', 'file_movie', array('movie_id' => $id));
-        if (!$changed) return $open;
+        if (!$changed && !is_file($dirty)) return $open;
+        if(is_file($dirty))@unlink($dirty);
         return ActionFactory::composite(array(
             self::shell('gui_common', 'update_on_movie_change', array('movie_id' => $id, 'movie_data_changed' => '1')),
             $open));

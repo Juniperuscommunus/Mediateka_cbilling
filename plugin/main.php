@@ -385,6 +385,50 @@ class CbmlFw extends DunePluginFw
         $files = glob($dir . '/*.json'); if ($files === false) return;
         foreach ($files as $f) if (preg_match('/^[a-f0-9]{12}-[a-f0-9]{40}\.json$/D', basename($f))) { CbmlMenu::assertMutable($f); @unlink($f); }
     }
+    private function enrichContinueInfo($input) {
+        unset($input['cbml_refresh_movie_id']);
+        $item=cbml_get($input,'item_id','');
+        if(preg_match('/^icon:[0-9]+:[0-9]+:(m-cbml-[a-f0-9]{12}-[0-9]+)$/D',$item,$match)) {
+            try {
+                $api=$this->api();$id=CbmlNative::parseId($api->scope(),$match[1]);
+                $movie=$api->cachedMovie($id);
+                if($movie) {
+                    $enriched=CbmlNative::enrich($this->base,$api->scope(),$id,$this->metadata()->get($movie));
+                    if($enriched)$input['cbml_refresh_movie_id']=$enriched['id'];
+                }
+            } catch(Exception $ignored) { /* Retain native cached card while offline. */ }
+        }
+        return $input;
+    }
+    private function continueAction($input) {
+        $id=cbml_get($input,'control_id');
+        if ($id === 'continue_open') return CbmlContinue::open(cbml_get($input,'series',0));
+        if ($id === 'continue_enter') return CbmlContinue::enter($input);
+        if ($id === 'continue_all_tick') {
+            $tab=cbml_get($input,'tab');
+            if(!in_array($tab,array('movies','series'),true))return null;
+            try{$this->services()->sync();}catch(Exception $e){return null;}
+            $view=CbmlStore::read($this->base.'/flashdata/plugins_epfs/'.CbmlMenu::PLUGIN.'/'.$tab.'_all.json');
+            $action=isset($view['data']['actions']['timer'])?$view['data']['actions']['timer']:array();
+            $revision=isset($action['params']['revision'])?$action['params']['revision']:null;
+            if($revision===cbml_get($input,'revision'))return null;
+            return $this->refresh(null,$this->services()->enabled(),false);
+        }
+        $op='handle_user_input';
+        $url=cbml_get($input,'cbml_continue_url',cbml_get($input,'parent_media_url'));
+        $info=cbml_get($input,'native_control')==='plugin_rows_info_update';
+        if ($id === 'continue_all_enter') {
+            $op='all_enter';
+            $url=(cbml_get($input,'series',0)?'series':'movies').'_all';
+            $info=false;
+        } else if ($id === 'continue_all_info') {
+            $tab=cbml_get($input,'tab');
+            if(!in_array($tab,array('movies','series'),true))return null;
+            $op='all_info';$url=$tab.'_all';$info=true;
+        }
+        if($info)$input=$this->enrichContinueInfo($input);
+        return CbmlContinue::run($this->base,$this->data,$this->root,$this->firmwareRoot(),$op,$input,$url);
+    }
     public function playNative($input) {
         $api = $this->api(); $movie = json_decode(cbml_get($input, 'movie_str', ''), true);
         $mid = cbml_get($input, 'movie_id', cbml_get($movie, 'id', ''));
@@ -448,34 +492,8 @@ class CbmlFw extends DunePluginFw
     }
     public function input($input) {
         $id = cbml_get($input, 'control_id', 'open');
-        if ($id === 'continue_open') return CbmlContinue::open(cbml_get($input,'series',0));
-        if ($id === 'continue_enter') return CbmlContinue::enter($input);
-        if ($id === 'continue_all_tick') {
-            $tab=cbml_get($input,'tab');
-            if(!in_array($tab,array('movies','series'),true))return null;
-            try{$this->services()->sync();}catch(Exception $e){return null;}
-            $view=CbmlStore::read($this->base.'/flashdata/plugins_epfs/'.CbmlMenu::PLUGIN.'/'.$tab.'_all.json');
-            $action=isset($view['data']['actions']['timer'])?$view['data']['actions']['timer']:array();
-            $revision=isset($action['params']['revision'])?$action['params']['revision']:null;
-            if($revision===cbml_get($input,'revision'))return null;
-            return $this->refresh(null,$this->services()->enabled(),false);
-        }
-        if ($id === 'continue_all_enter') {
-            $tab=cbml_get($input,'series',0)?'series':'movies';
-            return CbmlContinue::run($this->base,$this->data,$this->root,$this->firmwareRoot(),
-                'all_enter',$input,$tab.'_all');
-        }
-        if ($id === 'continue_all_info') {
-            $tab=cbml_get($input,'tab');
-            if(!in_array($tab,array('movies','series'),true))return null;
-            return CbmlContinue::run($this->base,$this->data,$this->root,$this->firmwareRoot(),
-                'all_info',$input,$tab.'_all');
-        }
-        if ($id === 'continue_input') {
-            $url=cbml_get($input,'cbml_continue_url',cbml_get($input,'parent_media_url'));
-            return CbmlContinue::run($this->base,$this->data,$this->root,$this->firmwareRoot(),
-                'handle_user_input',$input,$url);
-        }
+        if (in_array($id,array('continue_open','continue_enter','continue_all_tick',
+            'continue_all_enter','continue_all_info','continue_input'),true)) return $this->continueAction($input);
         if ($id === 'access_key') $id = cbml_get($input, 'action_type') === 'confirm' ? 'validate_access' : 'save_access';
         if ($id === 'open') return cbml_open('home', 'cbilling Media Library');
         if ($id === 'settings') return $this->settings();

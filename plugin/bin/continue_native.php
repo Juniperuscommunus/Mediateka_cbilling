@@ -33,12 +33,23 @@ class CbmlContinueHost extends MainPlugin {
 }
 try {
     $host=new CbmlContinueHost(); $host->add_continue_screen();
-    MainHelper::$custom_cache->ensure_loaded();
+    $op=$request['op'];
+    /* Info reads only the selected full record; avoid parsing the entire library on every hover. */
+    if($op!=='all_info')MainHelper::$custom_cache->ensure_loaded();
     $cookies=isset($request['cookies']) ? (object)$request['cookies'] : (object)array();
     $host->set_plugin_cookies($cookies);
     HD::$DEFAULT_CURL_TIMEOUT=3;
-    $op=$request['op']; $input=$request['input'];
+    $input=$request['input'];
     $url=$request['url']; $value=null;
+    if($op==='all_info' || ($op==='handle_user_input' && HD::get($input,'native_control')==='plugin_rows_info_update')) {
+        $native=(object)$input;
+        list($type,$mid)=RowsScreenCommon::parse_item_id(HD::get($native,'item_id'));
+        if($type==='movie' && HD::get($native,'cbml_refresh_movie_id')===$mid
+            && strpos($mid,'m-cbml-')===0) {
+            $movie=CustomDunemdb::load_user_movie($mid,false);
+            if($movie)DunemdbCache::get_instance()->movie_by_id[$mid]=$movie;
+        }
+    }
     if ($op==='all_views') {
         /* Our All entry is in a separate EPF namespace. Ask the installed
            factory directly, independently of the native worker's visible list. */
@@ -49,10 +60,13 @@ try {
     }
     else if ($op==='all_enter') {
         $native=(object)$input;
-        $value=RowsScreenCommon::enter_row_item($native,$cookies,0);
+        WatchHistory::get_instance()->ensure_loaded();
+        $native->control_id='enter'; $native->parent_media_url=$url;
+        $value=MainHelper::$genre_rows_screen->handle_user_input($native,$cookies);
     }
     else if ($op==='all_info') {
         $native=(object)$input;
+        WatchHistory::get_instance()->ensure_loaded();
         $value=RowsScreenCommon::update_rows_info($native,true);
     }
     else if ($op==='get_folder_view') $value=$host->get_folder_view($url,$cookies);

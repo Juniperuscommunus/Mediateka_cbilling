@@ -235,6 +235,23 @@ $show = call_fw('handle_user_input', array('control_id' => 'selected', 'selected
 $showmid = $show['data']['data']['actions'][1]; $showmid = $showmid['params']['movie_id'];
 $doc = read_doc($base . '/flashdata/custom_mdb/user_movie/' . $showmid . '.json');
 check(count($doc['result']['seasons']) === 2 && $doc['result']['seasons'][1]['episodes'][0]['number'] === 3, 'native seasons retain real episode numbering');
+$epath=$base.'/flashdata/custom_mdb/user_movie/'.$showmid.'.json';$before=read_doc($epath);$escope=substr($showmid,7,12);
+$meta=array('imgBackdrops'=>array('https://images.invalid/new-backdrop.jpg'));
+$enriched=CbmlNative::enrich($base,$escope,'200',$meta);$after=read_doc($epath);
+check($enriched['changed'] && $after['result']['imgBackdrops']===$meta['imgBackdrops'],'old owned history card receives available fanart');
+check($after['result']['seasons']===$before['result']['seasons'] && $after['result']['suppliers']===$before['result']['suppliers'],'enrichment preserves episodes and playback publications');
+$repeatEnrich=CbmlNative::enrich($base,$escope,'200',array());check(!$repeatEnrich['changed'] && read_doc($epath)===$after,'offline empty metadata never erases good fanart');
+$dirty=$base.'/flashdata/plugins_data/'.CbmlMenu::PLUGIN.'/metadata_dirty/'.$showmid.'.json';
+check(is_file($dirty),'enrichment marks native card cache for its next explicit open');
+$reload=call_fw('handle_user_input',array('control_id'=>'selected','selected_item_id'=>'movie:200'));
+check(isset($reload['data']['data']['actions'][0]['params']['control_id']) && $reload['data']['data']['actions'][0]['params']['control_id']==='update_on_movie_change' && !is_file($dirty),'next explicit card open performs native cache refresh once');
+$again=call_fw('handle_user_input',array('control_id'=>'selected','selected_item_id'=>'movie:200'));
+check(isset($again['data']['params']['control_id']) && $again['data']['params']['control_id']==='file_movie' && cbml_get(cbml_get(read_doc($epath),'result',array()),'imgBackdrops')===$meta['imgBackdrops'],'repeat open avoids reload and preserves cached fanart');
+$foreign=$after;$foreign['result']['cdesc']['src']='plugin:other';CbmlStore::write($epath,$foreign,false);
+check(CbmlNative::enrich($base,$escope,'200',$meta)===null && read_doc($epath)===$foreign,'foreign card is never modified');
+$wrong=$after;$wrong['result']['id']='m-other';CbmlStore::write($epath,$wrong,false);
+check(CbmlNative::enrich($base,$escope,'200',$meta)===null && read_doc($epath)===$wrong,'mismatched card identity is never modified');
+CbmlStore::write($epath,$before,false);
 $choose = call_fw('handle_user_input', array('control_id' => 'play_native', 'movie_str' => json_encode(array('id' => $showmid))));
 check($choose['data']['plugin_name'] === 'shell_ext' && $choose['data']['params']['control_id'] === 'choose_season_episode', 'series uses native seasons chooser');
 $play = call_fw('handle_user_input', array('control_id' => 'play_native', 'movie_id' => $showmid, 'chosen_s' => 2, 'chosen_e' => 3));
@@ -415,7 +432,7 @@ check(strpos($previewJson,'info_ntitle')===false,'identical original title is no
 $previewReflection=new ReflectionMethod('MovieHelper','do_get_info_children');
 check(sha1_file($previewReflection->getFileName())===sha1_file(getenv('CBML_TEST_FIRMWARE_ROOT').'/movies/movie_helper.php'),'preview executes unmodified firmware MovieHelper renderer');
 $manifest=simplexml_load_file(dirname(__FILE__).'/../plugin/dune_plugin.xml');
-check((string)$manifest->version==='1.0.6' && (int)$manifest->version_index===1006,'release manifest is 1.0.6 with monotonic update index');
+check((string)$manifest->version==='1.0.7' && (int)$manifest->version_index===1007,'release manifest is 1.0.7 with monotonic update index');
 check((string)$manifest->check_update->schema==='2' && (string)$manifest->check_update->auto==='yes' && (string)$manifest->check_update->dont_ask_confirmations==='no','native automatic update check retains installation confirmation');
 check(strpos((string)$manifest->check_update->url,'Juniperuscommunus/Mediateka_cbilling/main/update_info.xml')!==false,'update feed points only to the project repository');
 

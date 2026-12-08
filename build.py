@@ -73,14 +73,14 @@ def build():
     actual = {p.relative_to(ROOT / 'plugin').as_posix() for p in plugin_files}
     if actual != expected:
         raise RuntimeError(f'Package allowlist mismatch: {actual ^ expected}')
-    package = RELEASE / 'dune_plugin_mediateka_cbilling_1.0.6.zip'
+    package = RELEASE / 'dune_plugin_mediateka_cbilling_1.0.7.zip'
     with zipfile.ZipFile(package, 'w', zipfile.ZIP_DEFLATED) as z:
         for p in plugin_files:
             info = zipfile.ZipInfo(p.relative_to(ROOT / 'plugin').as_posix())
             info.compress_type = zipfile.ZIP_DEFLATED
-            info.external_attr = (0o100755 if p.name in {'stream', 'supplier.sh', 'movie_suppliers_update.sh'} else 0o100644) << 16
+            info.external_attr = (0o100755 if p.name in {'stream', 'supplier.sh', 'movie_suppliers_update.sh'} else 0o100744) << 16
             z.writestr(info, p.read_bytes())
-    update_package = RELEASE / 'dune_plugin_mediateka_cbilling_1.0.6.tar.gz'
+    update_package = RELEASE / 'dune_plugin_mediateka_cbilling_1.0.7.tar.gz'
     with tarfile.open(update_package, 'w:gz') as archive:
         for p in plugin_files:
             info = archive.gettarinfo(str(p), p.relative_to(ROOT / 'plugin').as_posix())
@@ -95,16 +95,16 @@ def build():
   <schema>2</schema><name>cbilling_media_library_test</name>
   <next_check_update_timeout>21600</next_check_update_timeout>
   <plugin_version_descriptor>
-    <version_index>1006</version_index><version>1.0.6</version>
+    <version_index>1007</version_index><version>1.0.7</version>
     <beta>no</beta><critical>no</critical>
     <url>https://raw.githubusercontent.com/Juniperuscommunus/Mediateka_cbilling/main/packages/{update_package.name}</url>
     <md5>{hashlib.md5(payload).hexdigest()}</md5><size>{len(payload)}</size>
-    <caption>Медиатека cbilling 1.0.6</caption>
+    <caption>Медиатека cbilling 1.0.7</caption>
   </plugin_version_descriptor>
 </dune_plugin_update_info>
 '''
     (ROOT / 'update_info.xml').write_text(feed, encoding='utf-8', newline='\n')
-    sources = RELEASE / 'mediateka_cbilling_1.0.6_sources.zip'
+    sources = RELEASE / 'mediateka_cbilling_1.0.7_sources.zip'
     with zipfile.ZipFile(sources, 'w', zipfile.ZIP_DEFLATED) as z:
         for p in plugin_files + sorted((ROOT / 'tests').rglob('*.php')) + sorted((ROOT / 'tests').rglob('*.json')) + [
                 ROOT / 'build.py', ROOT / 'README_RU.md', ROOT / 'VALIDATION_RU.md', ROOT / 'update_info.xml']:
