@@ -3,8 +3,8 @@
   <type>php</type>
   <name>cbilling_media_library_test</name>
   <caption>Медиатека</caption>
-  <version>1.0.5</version>
-  <version_index>1005</version_index>
+  <version>1.0.6</version>
+  <version_index>1006</version_index>
   <check_update>
     <schema>2</schema>
     <url>https://raw.githubusercontent.com/Juniperuscommunus/Mediateka_cbilling/main/update_info.xml</url>

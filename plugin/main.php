@@ -94,6 +94,7 @@ class CbmlFw extends DunePluginFw
         $generation = sha1_file($this->root.'/bin/service_guard.php').':'.sha1_file($this->root.'/lib/services.php').':'.sha1_file($this->root.'/lib/continue.php').':'.sha1_file($this->root.'/lib/menu.php');
         $path = $this->data.'/service_guard.enabled'; CbmlMenu::assertMutable($path);
         if (@file_get_contents($path) !== $generation) @file_put_contents($path,$generation);
+        if(CbmlServices::guardActive(CbmlStore::read($this->data.'/service_guard.state.json'),$generation))return;
         $env = 'FS_PREFIX='.escapeshellarg($this->base).' LD_LIBRARY_PATH='.escapeshellarg(
             $this->base.'/firmware_ext/php:'.$this->base.'/firmware/lib:'.$this->base.'/firmware_ext/lib');
         exec($env.' '.escapeshellarg($php).' -q -f '.escapeshellarg($this->root.'/bin/service_guard.php').' < /dev/null > /dev/null 2>&1 &');
@@ -575,7 +576,7 @@ class CbmlFw extends DunePluginFw
         $out = array('op_id' => cbml_get($ctx, 'op_id'), 'has_data' => false,
             'is_error' => false, 'plugin_cookies' => cbml_get($ctx, 'plugin_cookies', (object)array()));
         try {
-            $this->initPaths();
+            $this->initPaths(); $this->launchServiceGuard();
             $op = cbml_get($ctx, 'op_type_code'); $in = cbml_get($ctx, 'input_data', array());
             $value = null; $type = null;
             $continueUrl=cbml_get($in,'media_url','');

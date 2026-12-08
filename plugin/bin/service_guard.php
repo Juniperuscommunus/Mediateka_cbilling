@@ -11,10 +11,17 @@ $data = $base.'/flashdata/plugins_data/'.CbmlMenu::PLUGIN;
 $enabled = $data.'/service_guard.enabled';
 if (!is_dir($data)) exit;
 $lock = @fopen($data.'/service_guard.lock','c'); if (!$lock) exit;
-for ($n=0;!flock($lock,LOCK_EX|LOCK_NB);++$n) { if ($n>=3) exit; sleep(1); }
 $generation = @file_get_contents($enabled); if (!$generation) exit;
+$statePath=$data.'/service_guard.state.json';
+for ($n=0;!flock($lock,LOCK_EX|LOCK_NB);++$n) {
+    if($n>=150 || @file_get_contents($enabled)!==$generation
+        || CbmlServices::guardActive(CbmlStore::read($statePath),$generation))exit;
+    usleep(200000);clearstatcache();
+}
+if(@file_get_contents($enabled)!==$generation)exit;
 $services = new CbmlServices($base,$data,$root);
 while (is_file($root.'/dune_plugin.xml') && @file_get_contents($enabled) === $generation) {
+    CbmlStore::write($statePath,array('generation'=>$generation,'pid'=>getmypid(),'heartbeat'=>time()));
     try { $services->sync(); } catch (Exception $e) { /* Another shell write: retry next pass. */ }
     sleep(2); clearstatcache();
 }

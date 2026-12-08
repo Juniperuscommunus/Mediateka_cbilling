@@ -4,6 +4,13 @@
 class CbmlServices {
     const ID = 'cbml_library';
     private $base; private $data; private $root;
+    public static function guardActive($state,$generation) {
+        if(!is_array($state) || !isset($state['generation'],$state['pid'],$state['heartbeat'])
+            || $state['generation']!==$generation || (int)$state['pid']<1
+            || time()-(int)$state['heartbeat']>30 || (int)$state['heartbeat']>time()+30)return false;
+        if(function_exists('posix_kill'))return @posix_kill((int)$state['pid'],0);
+        return is_dir('/proc/'.(int)$state['pid']);
+    }
     public function __construct($base,$data,$root) {
         $this->base = rtrim($base,'/'); $this->data = $data; $this->root = $root;
     }

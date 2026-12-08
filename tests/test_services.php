@@ -222,4 +222,8 @@ check(read_doc($origPath)===$orig,'unregister restores original service definiti
 check(!in_array(CbmlServices::ID,field($defPath,'services'),true),'unregister removes only own native id');
 check(!is_file($base.'/flashdata/movie_services/icons/small/'.CbmlServices::ID.'.png'),'unregister removes own cache icon');
 check(strpos(file_get_contents($services->configPath('movie_services')),'-other_disabled')!==false,'unregister preserves unrelated preferences');
+check(!CbmlServices::guardActive(null,'g'),'missing worker state permits recovery');
+check(!CbmlServices::guardActive(array('generation'=>'old','pid'=>getmypid(),'heartbeat'=>time()),'new'),'old generation does not block replacement');
+check(!CbmlServices::guardActive(array('generation'=>'g','pid'=>0,'heartbeat'=>time()),'g'),'invalid worker pid does not block recovery');
+check(!CbmlServices::guardActive(array('generation'=>'g','pid'=>getmypid(),'heartbeat'=>time()-31),'g'),'stale heartbeat permits recovery');
 echo 'PASS services '.$checks." checks\n";
