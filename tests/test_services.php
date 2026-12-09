@@ -41,7 +41,7 @@ check($own['id']===CbmlServices::ID && $own['plugin_name']===CbmlMenu::PLUGIN,'r
 check(in_array(CbmlServices::ID,field($defPath,'services'),true),'service appears in native default ids');
 check(in_array(CbmlServices::ID,field($effPath,'services'),true),'service appears in native enabled ids');
 $before = file_get_contents($origPath); check(!$services->sync() && file_get_contents($origPath)===$before,'guard is idle when nothing changed');
-check(file_get_contents($base.'/flashdata/movie_services/icons/small/'.CbmlServices::ID.'.png')===file_get_contents($root.'/icons/service-icon.png'),'native settings uses exact service icon');
+check(file_get_contents($base.'/flashdata/movie_services/icons/small/'.CbmlServices::ID.'.png')===file_get_contents($root.'/icons/service-icon-108.png'),'native settings uses exact service icon');
 
 /* Execute the firmware's actual MovieServicesConfig and ListHelper editor.
    Only absolute device path providers are substituted for this isolated fixture. */

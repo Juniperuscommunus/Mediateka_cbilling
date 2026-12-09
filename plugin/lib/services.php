@@ -133,12 +133,12 @@ class CbmlServices {
         if ($changed && !$effChanged) @touch($effPath,max(time(),filemtime($effPath)+1));
         if (!$remove) {
             $icon = $store.'/icons/small/'.self::ID.'.png'; CbmlMenu::assertMutable($icon);
-            $bytes = file_get_contents($this->root.'/icons/service-icon.png');
+            $bytes = file_get_contents($this->root.'/icons/service-icon-108.png');
             if (!is_dir(dirname($icon))) @mkdir(dirname($icon),0775,true);
             self::writeText($icon,is_file($icon)?file_get_contents($icon):'',$bytes);
         } else {
             $icon = $store.'/icons/small/'.self::ID.'.png'; CbmlMenu::assertMutable($icon);
-            if (is_file($icon) && file_get_contents($icon) === file_get_contents($this->root.'/icons/service-icon.png')) @unlink($icon);
+            if (is_file($icon) && file_get_contents($icon) === file_get_contents($this->root.'/icons/service-icon-108.png')) @unlink($icon);
         }
         $continueChanged = class_exists('CbmlContinue',false) ? CbmlContinue::syncViews($this->base,$remove) : false;
         $menu = new CbmlMenu($this->base,$this->data);
