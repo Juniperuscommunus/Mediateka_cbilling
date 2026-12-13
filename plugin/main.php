@@ -31,7 +31,7 @@ function cbml_button($id, $text, $action) {
         'params' => array('button_caption_centered' => true));
 }
 function cbml_message($text) {
-    return cbml_action(SHOW_DIALOG_ACTION_ID, array('title' => 'Медиатека 1.0.4',
+    return cbml_action(SHOW_DIALOG_ACTION_ID, array('title' => 'Медиатека 1.0.10',
         'defs' => array(cbml_label($text), cbml_button('close', 'OK',
             cbml_action(CLOSE_DIALOG_AND_RUN_ACTION_ID, array('post_action' => null)))),
         'close_by_return' => true, 'initial_sel_ndx' => 1, 'preferred_width' => 1100));
@@ -91,7 +91,7 @@ class CbmlFw extends DunePluginFw
     protected function launchServiceGuard() {
         $php = $this->base.'/firmware_ext/php/php-cgi';
         if (!is_file($php)) return;
-        $generation = sha1_file($this->root.'/bin/service_guard.php').':'.sha1_file($this->root.'/lib/services.php').':'.sha1_file($this->root.'/lib/continue.php').':'.sha1_file($this->root.'/lib/menu.php');
+        $generation = sha1_file($this->root.'/bin/service_guard.php').':'.sha1_file($this->root.'/lib/services.php').':'.sha1_file($this->root.'/lib/continue.php').':'.sha1_file($this->root.'/lib/menu.php').':'.sha1_file($this->root.'/lib/spacing.php');
         $path = $this->data.'/service_guard.enabled'; CbmlMenu::assertMutable($path);
         if (@file_get_contents($path) !== $generation) @file_put_contents($path,$generation);
         if(CbmlServices::guardActive(CbmlStore::read($this->data.'/service_guard.state.json'),$generation))return;
@@ -221,6 +221,13 @@ class CbmlFw extends DunePluginFw
         }
         return $rows;
     }
+    private function spacingDef() {
+        $spacing = new CbmlSpacing($this->base,$this->data);
+        return array('name'=>'service_spacing','title'=>'Межплиточный интервал','kind'=>'combobox',
+            'specific_def'=>array('initial_value'=>(string)$spacing->value(),
+                'value_caption_pairs'=>array('0'=>'По умолчанию','2'=>'2','4'=>'4','6'=>'6','8'=>'8','10'=>'10'),
+                'width'=>500,'apply_action'=>cbml_input('service_spacing'),'confirm_action'=>null),'params'=>null);
+    }
     public function settings() { return cbml_open('access', 'Доступ к cbilling'); }
     public function accessView() {
         $defs = array(); $handler = new CbmlControlHandler();
@@ -265,8 +272,11 @@ class CbmlFw extends DunePluginFw
         if ($url === 'cbml_series') { $this->startCatalog(); return $this->rows('series'); }
         if (preg_match('/^cat:(movies|series):[0-9]+:[0-9]+$/D', $url)) return $this->categoryView($url);
         if ($url !== '' && $url !== 'home') throw new Exception('FOLDER_UNKNOWN');
-        return $this->controls(array(cbml_label('Медиатека 1.0.4'),
+        $spacing = new CbmlSpacing($this->base,$this->data);
+        return $this->controls(array(cbml_label('Медиатека 1.0.10'),
             cbml_label($this->key() === '' ? 'Сначала укажите ключ доступа.' : 'Ключ доступа сохранён.'),
+            $this->spacingDef(),
+            cbml_label($spacing->shared() ? 'Интервал общий с плагином «Иконки приложений».' : 'Интервал перед плиткой Медиатеки.'),
             cbml_button('settings', 'Настройки доступа к cbilling', cbml_input('settings')),
             cbml_button('attach', 'Добавить Медиатеку в «Фильмы» и «Сериалы»', cbml_input('attach')),
             cbml_button('detach', 'Убрать Медиатеку из вкладок', cbml_input('detach'))));
@@ -497,6 +507,13 @@ class CbmlFw extends DunePluginFw
         if ($id === 'access_key') $id = cbml_get($input, 'action_type') === 'confirm' ? 'validate_access' : 'save_access';
         if ($id === 'open') return cbml_open('home', 'cbilling Media Library');
         if ($id === 'settings') return $this->settings();
+        if ($id === 'service_spacing') {
+            $value=cbml_get($input,'service_spacing');
+            if(!is_string($value)||!in_array($value,array('0','2','4','6','8','10'),true))throw new Exception('SPACING_INVALID');
+            $spacing=new CbmlSpacing($this->base,$this->data);$spacing->set((int)$value);
+            $this->services()->sync();
+            return $this->refresh('Межплиточный интервал сохранён.',$this->services()->enabled(),false);
+        }
         if ($id === 'topmenu_popup') return $this->servicePopup($input,true);
         if ($id === 'service_popup') return $this->servicePopup($input,false);
         if ($id === 'edit_categories') return $this->editCategories(cbml_get($input,'tab','movies'));
@@ -625,7 +642,7 @@ class CbmlFw extends DunePluginFw
             if (!preg_match('/^[A-Z0-9_]+$/D', $code)) $code = 'INTERNAL_ERROR';
             if (function_exists('hd_print')) hd_print('CBML ' . $code);
             $out['is_error'] = true; $out['has_data'] = false;
-            $messages = array('KEY_REQUIRED' => 'Укажите ключ доступа в настройках плагина.',
+            $messages = array('SPACING_INVALID'=>'Выберите интервал от 0 до 10 с шагом 2.', 'SPACING_PEER_UPDATE'=>'Обновите плагин «Иконки приложений» до версии 1.0.1 или новее.', 'SPACING_PEER_STATE'=>'Не удалось прочитать настройку плагина «Иконки приложений».', 'KEY_REQUIRED' => 'Укажите ключ доступа в настройках плагина.',
                 'ACCESS_DENIED' => 'Ключ доступа не принят. Проверьте ключ и состояние пакета cbilling.',
                 'VOD_NOT_ENABLED' => 'Медиатека недоступна для этого пакета cbilling.',
                 'API_UNAVAILABLE' => 'Не удалось связаться с cbilling. Проверьте подключение и повторите попытку.',

@@ -127,6 +127,13 @@ foreach(array('main_plugin.php','movies/genre_movies_screen.php','movies/movie_l
     @mkdir(dirname($firmware.'/'.$file),0777,true);file_put_contents($firmware.'/'.$file,'fixture');
     $stamp.=sha1_file($firmware.'/'.$file);
 }
+/* On Dune compatible() prefers its installed firmware over the path fixture.
+   Seed the test-only cache with that same read-only fingerprint. */
+if(is_file('/system/dunehd/firmware_ext/plugins/shell_ext/main_plugin.php')){
+    $stamp='';foreach(array('main_plugin.php','movies/genre_movies_screen.php','movies/movie_list_screen.php',
+        'movies/genre_rows_screen.php','recent/watch_history.php') as $file)
+        $stamp.=sha1_file('/system/dunehd/firmware_ext/plugins/shell_ext/'.$file);
+}
 $stamp.=sha1_file(dirname(__FILE__).'/../plugin/bin/continue_native.php').sha1_file(dirname(__FILE__).'/../plugin/lib/continue.php');
 $data=$base.'/flashdata/plugins_data/'.CbmlMenu::PLUGIN;@mkdir($data,0777,true);
 CbmlStore::write($data.'/continue_compat.json',array('stamp'=>sha1($stamp),'compatible'=>true,'checked'=>time()));

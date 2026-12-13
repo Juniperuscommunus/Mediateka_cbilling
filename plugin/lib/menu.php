@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__FILE__).'/spacing.php';
 /* cbilling Media Library: reversible native-tab placement probe, PHP 5.3. */
 class CbmlMenu
 {
@@ -30,14 +31,14 @@ class CbmlMenu
             str_replace('\\', '/', $real))) throw new Exception('FIRMWARE_WRITE_BLOCKED');
     }
 
-    public static function entry($tab)
+    public static function entry($tab, $left = -16)
     {
         if ($tab !== 'movies' && $tab !== 'series') throw new Exception('TAB_INVALID');
         return array('type' => 'plugin', 'name' => self::PLUGIN,
             'epf_id' => 'cbml_' . $tab, 'caption' => 'Медиатека cbilling',
             'icon_url' => 'plugin_file://%' . self::PLUGIN . '%/icons/service-icon-108.png',
             'small_icon_url' => 'plugin_file://%' . self::PLUGIN . '%/icons/service-icon-108.png',
-            'small_icon_width' => 100, 'left' => -16);
+            'small_icon_width' => 100, 'left' => $left);
     }
 
     private static function owned($item)
@@ -63,7 +64,7 @@ class CbmlMenu
         }
     }
 
-    public static function merge($raw, $tab, $enable, $order = null, $allProxy = false)
+    public static function merge($raw, $tab, $enable, $order = null, $allProxy = false, $left = -16)
     {
         $doc = json_decode($raw);
         if (!is_object($doc) || !isset($doc->rows_menu_items)) throw new Exception('MENU_INVALID');
@@ -90,7 +91,7 @@ class CbmlMenu
                     }
                 }
             }
-            array_splice($items,$at,0,array((object)self::entry($tab)));
+            array_splice($items,$at,0,array((object)self::entry($tab,$left)));
         }
         $doc->rows_menu_items = $items;
         $out = json_encode($doc);
@@ -125,7 +126,9 @@ class CbmlMenu
                 $old = @file_get_contents($path);
                 if ($old === false) throw new Exception('MENU_READ_FAILED_' . strtoupper($tab));
                 $allProxy=is_file($this->base.'/flashdata/plugins_epfs/'.self::PLUGIN.'/'.$tab.'_all.json');
-                $new = self::merge($old, $tab, $enable, $order, $allProxy);
+                $spacing = new CbmlSpacing($this->base,$this->data);
+                $left = $enable ? $spacing->left($tab) : -16;
+                $new = self::merge($old, $tab, $enable, $order, $allProxy, $left);
                 $plans[$tab] = array('path' => $path, 'old' => $old, 'new' => $new,
                     'tmp' => $path . '.cbml.' . getmypid(), 'mode' => fileperms($path) & 0777);
                 /* The native worker stages its replacement here before the GUI
@@ -133,7 +136,7 @@ class CbmlMenu
                 if (is_file($path.'.update')) {
                     $pending = $path.'.update'; $raw = file_get_contents($pending);
                     $plans[$tab.'_pending'] = array('path'=>$pending,'old'=>$raw,
-                        'new'=>self::merge($raw,$tab,$enable,$order,$allProxy),
+                        'new'=>self::merge($raw,$tab,$enable,$order,$allProxy,$left),
                         'tmp'=>$pending.'.cbml.'.getmypid(),'mode'=>fileperms($pending)&0777);
                 }
             }
