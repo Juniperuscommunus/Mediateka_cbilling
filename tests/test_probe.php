@@ -188,7 +188,23 @@ check(file_get_contents(CbmlCatalog::path($data,$fw->testApi()->scope())) === $b
 
 $home = call_fw('get_folder_view',array('media_url'=>'home'));
 $buttons = array(); foreach ($home['data']['data']['defs'] as $def) if ($def['kind'] === 'button') $buttons[] = $def['name'];
-check($buttons === array('settings','attach','detach'), 'settings contains only access attach and detach');
+check($buttons === array('information','settings','attach','detach'), 'information precedes unchanged access attach and detach actions');
+$defs = $home['data']['data']['defs'];
+check($defs[0]['specific_def']['caption']==='Ключ доступа сохранён.' && $defs[1]['name']==='information', 'key status then information button');
+check($defs[2]['kind']==='vgap' && $defs[2]['specific_def']['vgap']===16, 'small gap before action group');
+check($defs[3]['specific_def']['caption']==='Настройка доступа к cbilling' && $defs[4]['specific_def']['caption']==='Добавить Медиатеку' && $defs[5]['specific_def']['caption']==='Удалить Медиатеку', 'short action labels');
+check($defs[6]['kind']==='vgap' && $defs[6]['specific_def']['vgap']===48 && $defs[7]['name']==='service_spacing', 'larger gap before spacing setting');
+check(strpos(json_encode($home), '1.0.')===false, 'settings has no visible version');
+$requestsBeforeInformation = count(CbmlTestFw::$requests); $launchesBeforeInformation = CbmlTestFw::$launches;
+$keyBeforeInformation = file_get_contents($data.'/access.json');
+$information = call_fw('handle_user_input',array('control_id'=>'information'));
+$dialog = $information['data']['data'];
+check($information['data']['handler_string_id']===SHOW_DIALOG_ACTION_ID && $dialog['title']==='Информация', 'information uses native dialog');
+check($dialog['preferred_width']===1500 && $dialog['max_height']===850 && $dialog['defs'][0]['params']['max_lines']===18, 'information wraps within bounded screen');
+$text = $dialog['defs'][0]['specific_def']['caption'];
+check(count(explode("\n",$text))===4 && strpos($text,'действующая подписка')!==false && strpos($text,'Перед перепрошивкой Дуни')!==false, 'all four paragraphs present');
+check($dialog['close_by_return'] && $dialog['initial_sel_ndx']===2 && $dialog['defs'][2]['specific_def']['caption']==='OK', 'OK focused and Back closes information');
+check(count(CbmlTestFw::$requests)===$requestsBeforeInformation && CbmlTestFw::$launches===$launchesBeforeInformation && file_get_contents($data.'/access.json')===$keyBeforeInformation, 'information does not access API change credentials or start catalog');
 foreach (array('movies' => 3, 'series' => 2) as $tab => $count) {
     $epf = read_doc($base . '/flashdata/plugins_epfs/' . CbmlMenu::PLUGIN . '/cbml_' . $tab . '.json');
     check($epf['view_kind'] === PLUGIN_FOLDER_VIEW_ROWS && $epf['data']['pane']['header_enabled'], 'native rows with left categories: ' . $tab);
@@ -432,7 +448,7 @@ check(strpos($previewJson,'info_ntitle')===false,'identical original title is no
 $previewReflection=new ReflectionMethod('MovieHelper','do_get_info_children');
 check(sha1_file($previewReflection->getFileName())===sha1_file(getenv('CBML_TEST_FIRMWARE_ROOT').'/movies/movie_helper.php'),'preview executes unmodified firmware MovieHelper renderer');
 $manifest=simplexml_load_file(dirname(__FILE__).'/../plugin/dune_plugin.xml');
-check((string)$manifest->version==='1.0.10' && (int)$manifest->version_index===1010,'release manifest is 1.0.10 with monotonic update index');
+check((string)$manifest->version==='1.0.11' && (int)$manifest->version_index===1011,'release manifest is 1.0.11 with monotonic update index');
 check((string)$manifest->check_update->schema==='2' && (string)$manifest->check_update->auto==='yes' && (string)$manifest->check_update->dont_ask_confirmations==='no','native automatic update check retains installation confirmation');
 check(strpos((string)$manifest->check_update->url,'Juniperuscommunus/Mediateka_cbilling/main/update_info.xml')!==false,'update feed points only to the project repository');
 

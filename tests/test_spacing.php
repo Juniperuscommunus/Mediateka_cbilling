@@ -76,7 +76,7 @@ class SpacingTestFw extends CbmlFw {
 }
 DuneSystem::$properties=array('install_dir_path'=>str_replace('\\','/',realpath(dirname(__FILE__).'/../plugin')),'data_dir_path'=>$data);
 putenv('FS_PREFIX='.$base);$fw=new SpacingTestFw();$fw->initPaths();$v=$fw->view('home');$def=null;
-foreach($v['data']['defs'] as $d)if($d['name']==='service_spacing')$def=$d;
+foreach($v['data']['defs'] as $d)if(isset($d['name'])&&$d['name']==='service_spacing')$def=$d;
 ck($def!==null&&$def['title']==='Межплиточный интервал','native combobox appears in plugin settings');
 ck(array_keys($def['specific_def']['value_caption_pairs'])===array(0,2,4,6,8,10)&&$def['specific_def']['value_caption_pairs'][0]==='По умолчанию','same values and default caption as icon plugin');
 ck($def['specific_def']['initial_value']==='10'&&$def['specific_def']['apply_action']['params']['control_id']==='service_spacing','effective value and callback use native control contract');

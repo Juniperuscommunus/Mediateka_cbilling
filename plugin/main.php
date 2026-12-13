@@ -31,7 +31,7 @@ function cbml_button($id, $text, $action) {
         'params' => array('button_caption_centered' => true));
 }
 function cbml_message($text) {
-    return cbml_action(SHOW_DIALOG_ACTION_ID, array('title' => 'Медиатека 1.0.10',
+    return cbml_action(SHOW_DIALOG_ACTION_ID, array('title' => 'Медиатека',
         'defs' => array(cbml_label($text), cbml_button('close', 'OK',
             cbml_action(CLOSE_DIALOG_AND_RUN_ACTION_ID, array('post_action' => null)))),
         'close_by_return' => true, 'initial_sel_ndx' => 1, 'preferred_width' => 1100));
@@ -221,6 +221,16 @@ class CbmlFw extends DunePluginFw
         }
         return $rows;
     }
+    private function information() {
+        $text = 'Плагин интегрирует сервис «Медиатека cbilling» в новый интерфейс Дуни с вкладками «Фильмы» и «Сериалы». Для доступа к содержимому необходима действующая подписка на сервис.'."\n".'Введите в настройках плагина ключ доступа, полученный от cbilling, затем добавьте Медиатеку в список онлайн-сервисов. После этого её каталог станет доступен во вкладках «Фильмы» и «Сериалы».'."\n".'В настройках можно увеличить расстояние между плиткой Медиатеки и плитками других онлайн-сервисов. Если вы используете плагин «Иконки приложений», задайте одинаковое значение межплиточного интервала в обоих плагинах.'."\n".'Перед перепрошивкой Дуни удалите Медиатеку из вкладок с помощью соответствующей кнопки в настройках плагина.';
+        $label = cbml_label($text);
+        $label['name'] = 'information_text';
+        $label['params'] = array('max_lines'=>18,'lines_vgap'=>4,'pars_vgap'=>16);
+        return cbml_action(SHOW_DIALOG_ACTION_ID, array('title'=>'Информация',
+            'defs'=>array($label, array('kind'=>'vgap','specific_def'=>array('vgap'=>16)),
+                cbml_button('close','OK',cbml_action(CLOSE_DIALOG_AND_RUN_ACTION_ID,array('post_action'=>null)))),
+            'initial_sel_ndx'=>2,'close_by_return'=>true,'preferred_width'=>1500,'max_height'=>850));
+    }
     private function spacingDef() {
         $spacing = new CbmlSpacing($this->base,$this->data);
         return array('name'=>'service_spacing','title'=>'Межплиточный интервал','kind'=>'combobox',
@@ -273,13 +283,16 @@ class CbmlFw extends DunePluginFw
         if (preg_match('/^cat:(movies|series):[0-9]+:[0-9]+$/D', $url)) return $this->categoryView($url);
         if ($url !== '' && $url !== 'home') throw new Exception('FOLDER_UNKNOWN');
         $spacing = new CbmlSpacing($this->base,$this->data);
-        return $this->controls(array(cbml_label('Медиатека 1.0.10'),
+        return $this->controls(array(
             cbml_label($this->key() === '' ? 'Сначала укажите ключ доступа.' : 'Ключ доступа сохранён.'),
+            cbml_button('information', 'Информация', cbml_input('information')),
+            array('kind'=>'vgap','specific_def'=>array('vgap'=>16)),
+            cbml_button('settings', 'Настройка доступа к cbilling', cbml_input('settings')),
+            cbml_button('attach', 'Добавить Медиатеку', cbml_input('attach')),
+            cbml_button('detach', 'Удалить Медиатеку', cbml_input('detach')),
+            array('kind'=>'vgap','specific_def'=>array('vgap'=>48)),
             $this->spacingDef(),
-            cbml_label($spacing->shared() ? 'Интервал общий с плагином «Иконки приложений».' : 'Интервал перед плиткой Медиатеки.'),
-            cbml_button('settings', 'Настройки доступа к cbilling', cbml_input('settings')),
-            cbml_button('attach', 'Добавить Медиатеку в «Фильмы» и «Сериалы»', cbml_input('attach')),
-            cbml_button('detach', 'Убрать Медиатеку из вкладок', cbml_input('detach'))));
+            cbml_label($spacing->shared() ? 'Интервал общий с плагином «Иконки приложений».' : 'Интервал перед плиткой Медиатеки.')));
     }
     public function prepare() {
         CbmlNative::prepare($this->base, $this->data, $this->root);
@@ -507,6 +520,7 @@ class CbmlFw extends DunePluginFw
         if ($id === 'access_key') $id = cbml_get($input, 'action_type') === 'confirm' ? 'validate_access' : 'save_access';
         if ($id === 'open') return cbml_open('home', 'cbilling Media Library');
         if ($id === 'settings') return $this->settings();
+        if ($id === 'information') return $this->information();
         if ($id === 'service_spacing') {
             $value=cbml_get($input,'service_spacing');
             if(!is_string($value)||!in_array($value,array('0','2','4','6','8','10'),true))throw new Exception('SPACING_INVALID');
