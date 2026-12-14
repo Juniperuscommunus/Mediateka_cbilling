@@ -7,6 +7,11 @@ class CbmlStore {
         return $raw === false ? null : json_decode($raw, true);
     }
     public static function write($path, $value, $private = true) {
+        $disabled=rtrim(str_replace('\\','/',(string)getenv('FS_PREFIX')),'/').'/flashdata/plugins_data/cbilling_media_library_test/safety.disabled';
+        $normalized=str_replace('\\','/',$path);
+        if(preg_match('~^(.*?/flashdata/plugins_data/cbilling_media_library_test)(?:/|$)~',$normalized,$match))$disabled=$match[1].'/safety.disabled';
+        clearstatcache();
+        if (is_file($disabled)) throw new Exception('SAFETY_DISABLED');
         CbmlMenu::assertMutable($path);
         $dir = dirname($path);
         if (!is_dir($dir) && !@mkdir($dir, 0770, true)) throw new Exception('STATE_WRITE_FAILED');

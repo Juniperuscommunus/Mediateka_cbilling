@@ -1,4 +1,6 @@
 <?php
+require_once dirname(dirname(dirname(__FILE__))).'/safety.php';
+if (!CbmlSafety::background(dirname(dirname(dirname(__FILE__))))) exit;
 ini_set('display_errors', '0'); ini_set('log_errors', '0'); error_reporting(0); set_time_limit(0);
 function cbml_get($a, $k, $d = null) { return is_array($a) && isset($a[$k]) ? $a[$k] : $d; }
 $root = dirname(dirname(dirname(__FILE__)));

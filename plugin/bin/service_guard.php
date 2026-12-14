@@ -1,4 +1,6 @@
 <?php
+require_once dirname(dirname(__FILE__)).'/safety.php';
+if (!CbmlSafety::background(dirname(dirname(__FILE__)),false)) exit;
 /* Reconcile our native services DATA after the shell replaces its caches. No network. */
 ini_set('display_errors','0'); error_reporting(0);
 $root = dirname(dirname(__FILE__));
@@ -20,9 +22,11 @@ for ($n=0;!flock($lock,LOCK_EX|LOCK_NB);++$n) {
 }
 if(@file_get_contents($enabled)!==$generation)exit;
 $services = new CbmlServices($base,$data,$root);
-while (is_file($root.'/dune_plugin.xml') && @file_get_contents($enabled) === $generation) {
-    CbmlStore::write($statePath,array('generation'=>$generation,'pid'=>getmypid(),'heartbeat'=>time()));
-    try { $services->sync(); } catch (Exception $e) { /* Another shell write: retry next pass. */ }
+while (is_file($root.'/dune_plugin.xml') && !is_file($data.'/safety.disabled') && @file_get_contents($enabled) === $generation) {
+    try {
+        CbmlStore::write($statePath,array('generation'=>$generation,'pid'=>getmypid(),'heartbeat'=>time()));
+        $services->sync();
+    } catch (Exception $e) { /* Another shell write or disable request: retry/exit. */ }
     sleep(2); clearstatcache();
 }
 flock($lock,LOCK_UN); fclose($lock);

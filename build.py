@@ -15,6 +15,8 @@ PHP = Path(os.environ.get('CBML_PHP', str(WORKSPACE / '.tools/php53/php.exe')))
 RELEASE = ROOT / 'dist'
 
 def build():
+    from scripts.build_profile import refresh
+    refresh(ROOT)
     # PHP 5.3 for Windows cannot open some OneDrive directories while they are synced.
     # Run the same sources and fixtures in a private temporary directory outside OneDrive.
     with tempfile.TemporaryDirectory(prefix='cbml-check-', dir=os.environ.get('CBML_BUILD_TEMP')) as temp:
@@ -53,6 +55,7 @@ def build():
         scope = os.environ.get('CBML_TEST_SCOPE', 'full')
         if scope not in ('full', 'services'):
             raise RuntimeError('Unknown test scope')
+        subprocess.run([str(PHP), str(stage / 'tests/test_safety.php')], check=True, env=test_env)
         if scope == 'full':
             subprocess.run([str(PHP), str(stage / 'tests/test_probe.php')], check=True, env=test_env)
         else:
@@ -66,7 +69,7 @@ def build():
         subprocess.run([str(PHP), '-n', str(stage / 'tests/test_relay.php')], check=True)
     RELEASE.mkdir(exist_ok=True)
     plugin_files = sorted(p for p in (ROOT / 'plugin').rglob('*') if p.is_file())
-    expected = {'lib/spacing.php', 'lib/continue.php', 'lib/continue_screen.php', 'bin/continue_native.php', 'lib/services.php', 'bin/service_guard.php', 'lib/preview.php', 'lib/metadata.php', 'icons/loading.png', 'icons/missing.png', 'icons/plugin-icon-108.png', 'icons/service-icon-108.png', 'icons/cover-transparent.png', 'icons/service.png', 'lib/catalog.php', 'bin/catalog_worker.php', 'icons/next.png', 'icons/previous.png', 'bin/movie_suppliers_update.sh', 'icons/logo.png', 'www/cgi-bin/stream', 'lib/menu.php', 'lib/firmware_ui.php', 'lib/control_adapter.php', 'lib/native.php', 'main.php', 'lib/relay.php', 'www/cgi-bin/stream.php', 'lib/api.php', 'bin/supplier.sh', 'www/cgi-bin/php.ini', 'dune_plugin.xml'}
+    expected = {'bin/update_supplier.php', 'runtime.php', 'safety.php', 'compatibility.json', 'lib/spacing.php', 'lib/continue.php', 'lib/continue_screen.php', 'bin/continue_native.php', 'lib/services.php', 'bin/service_guard.php', 'lib/preview.php', 'lib/metadata.php', 'icons/loading.png', 'icons/missing.png', 'icons/plugin-icon-108.png', 'icons/service-icon-108.png', 'icons/cover-transparent.png', 'icons/service.png', 'lib/catalog.php', 'bin/catalog_worker.php', 'icons/next.png', 'icons/previous.png', 'bin/movie_suppliers_update.sh', 'icons/logo.png', 'www/cgi-bin/stream', 'lib/menu.php', 'lib/firmware_ui.php', 'lib/control_adapter.php', 'lib/native.php', 'main.php', 'lib/relay.php', 'www/cgi-bin/stream.php', 'lib/api.php', 'bin/supplier.sh', 'www/cgi-bin/php.ini', 'dune_plugin.xml'}
     for source in plugin_files:
         if source.suffix in {'.php', '.xml', '.ini', '.sh'} or source.name == 'stream':
             raw = source.read_bytes()
@@ -77,14 +80,14 @@ def build():
     actual = {p.relative_to(ROOT / 'plugin').as_posix() for p in plugin_files}
     if actual != expected:
         raise RuntimeError(f'Package allowlist mismatch: {actual ^ expected}')
-    package = RELEASE / 'dune_plugin_mediateka_cbilling_1.0.11.zip'
+    package = RELEASE / 'dune_plugin_mediateka_cbilling_1.0.12.zip'
     with zipfile.ZipFile(package, 'w', zipfile.ZIP_DEFLATED) as z:
         for p in plugin_files:
             info = zipfile.ZipInfo(p.relative_to(ROOT / 'plugin').as_posix())
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = (0o100755 if p.name in {'stream', 'supplier.sh', 'movie_suppliers_update.sh'} else 0o100744) << 16
             z.writestr(info, p.read_bytes())
-    update_package = RELEASE / 'dune_plugin_mediateka_cbilling_1.0.11.tar.gz'
+    update_package = RELEASE / 'dune_plugin_mediateka_cbilling_1.0.12.tar.gz'
     with tarfile.open(update_package, 'w:gz') as archive:
         for p in plugin_files:
             info = archive.gettarinfo(str(p), p.relative_to(ROOT / 'plugin').as_posix())
@@ -99,19 +102,19 @@ def build():
   <schema>2</schema><name>cbilling_media_library_test</name>
   <next_check_update_timeout>21600</next_check_update_timeout>
   <plugin_version_descriptor>
-    <version_index>1011</version_index><version>1.0.11</version>
+    <version_index>1012</version_index><version>1.0.12</version>
     <beta>no</beta><critical>no</critical>
     <url>https://raw.githubusercontent.com/Juniperuscommunus/Mediateka_cbilling/main/packages/{update_package.name}</url>
     <md5>{hashlib.md5(payload).hexdigest()}</md5><size>{len(payload)}</size>
-    <caption>Медиатека cbilling 1.0.11</caption>
+    <caption>Медиатека cbilling 1.0.12</caption>
   </plugin_version_descriptor>
 </dune_plugin_update_info>
 '''
     (ROOT / 'update_info.xml').write_text(feed, encoding='utf-8', newline='\n')
-    sources = RELEASE / 'mediateka_cbilling_1.0.11_sources.zip'
+    sources = RELEASE / 'mediateka_cbilling_1.0.12_sources.zip'
     with zipfile.ZipFile(sources, 'w', zipfile.ZIP_DEFLATED) as z:
         for p in plugin_files + sorted((ROOT / 'tests').rglob('*.php')) + sorted((ROOT / 'tests').rglob('*.json')) + [
-                ROOT / 'build.py', ROOT / 'README_RU.md', ROOT / 'VALIDATION_RU.md', ROOT / 'update_info.xml']:
+                ROOT / 'build.py', ROOT / 'scripts/build_profile.py', ROOT / 'README_RU.md', ROOT / 'VALIDATION_RU.md', ROOT / 'SAFETY_TEST_PLAN_RU.md', ROOT / 'RELEASE_NOTES_RU.md', ROOT / 'update_info.xml']:
             z.write(p, p.relative_to(ROOT).as_posix())
     receipts = []
     for p in (package, update_package, sources):

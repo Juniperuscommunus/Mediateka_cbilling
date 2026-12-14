@@ -10,7 +10,7 @@ class DuneSystem { public static $properties; }
 /* Small pinned API constant fixture: copied from the r25 API reference, not a UI emulator. */
 require getenv('CBML_TEST_DUNE_API');
 require getenv('CBML_TEST_HDUTILS');
-require dirname(__FILE__) . '/../plugin/main.php';
+require dirname(__FILE__) . '/../plugin/runtime.php';
 
 $checks = 0;
 function check($value, $name) {
@@ -188,7 +188,7 @@ check(file_get_contents(CbmlCatalog::path($data,$fw->testApi()->scope())) === $b
 
 $home = call_fw('get_folder_view',array('media_url'=>'home'));
 $buttons = array(); foreach ($home['data']['data']['defs'] as $def) if ($def['kind'] === 'button') $buttons[] = $def['name'];
-check($buttons === array('information','settings','attach','detach'), 'information precedes unchanged access attach and detach actions');
+check($buttons === array('information','settings','attach','detach','safety_confirm'), 'information precedes unchanged access attach and detach actions');
 $defs = $home['data']['data']['defs'];
 check($defs[0]['specific_def']['caption']==='Ключ доступа сохранён.' && $defs[1]['name']==='information', 'key status then information button');
 check($defs[2]['kind']==='vgap' && $defs[2]['specific_def']['vgap']===16, 'small gap before action group');
@@ -308,7 +308,8 @@ $wrongYear = call_fw('handle_user_input',array('control_id'=>'play_native','movi
 check($wrongYear['data']['handler_string_id'] === SHOW_DIALOG_ACTION_ID,'another release year never auto-plays');
 $owned = read_doc($base . '/tmp/movie_suppliers/' . CbmlNative::SUPPLIER);
 $bootstrap = file_get_contents(dirname(__FILE__).'/../plugin/bin/movie_suppliers_update.sh');
-check(strpos($bootstrap,'"server_managed":false') !== false, 'boot registration keeps generic-card support');
+$supplierCode = file_get_contents(dirname(__FILE__).'/../plugin/bin/update_supplier.php');
+check(strpos($bootstrap,'update_supplier.php') !== false && strpos($supplierCode,"'server_managed'=>false") !== false, 'guarded boot registration keeps generic-card support');
 check(!$owned['server_managed'] && $owned['play_action']['plugin_name'] === CbmlMenu::PLUGIN, 'generic supplier visible on ordinary Dune search cards');
 call_fw('handle_user_input', array('control_id' => 'reload'));
 CbmlTestFw::$fail = true;
@@ -448,7 +449,7 @@ check(strpos($previewJson,'info_ntitle')===false,'identical original title is no
 $previewReflection=new ReflectionMethod('MovieHelper','do_get_info_children');
 check(sha1_file($previewReflection->getFileName())===sha1_file(getenv('CBML_TEST_FIRMWARE_ROOT').'/movies/movie_helper.php'),'preview executes unmodified firmware MovieHelper renderer');
 $manifest=simplexml_load_file(dirname(__FILE__).'/../plugin/dune_plugin.xml');
-check((string)$manifest->version==='1.0.11' && (int)$manifest->version_index===1011,'release manifest is 1.0.11 with monotonic update index');
+check((string)$manifest->version==='1.0.12' && (int)$manifest->version_index===1012,'release manifest is 1.0.12 with monotonic update index');
 check((string)$manifest->check_update->schema==='2' && (string)$manifest->check_update->auto==='yes' && (string)$manifest->check_update->dont_ask_confirmations==='no','native automatic update check retains installation confirmation');
 check(strpos((string)$manifest->check_update->url,'Juniperuscommunus/Mediateka_cbilling/main/update_info.xml')!==false,'update feed points only to the project repository');
 

@@ -9,7 +9,7 @@ class DunePluginFw { public static $instance; }
 class DuneSystem { public static $properties; }
 function hd_print($s) { }
 require getenv('CBML_TEST_DUNE_API'); require getenv('CBML_TEST_HDUTILS');
-require dirname(__FILE__).'/../plugin/main.php';
+require dirname(__FILE__).'/../plugin/runtime.php';
 $checks = 0;
 function check($value,$name) { global $checks; if (!$value) throw new Exception('FAIL '.$name); ++$checks; }
 function read_doc($path) { return json_decode(file_get_contents($path),true); }
@@ -200,6 +200,15 @@ try{$services->sync();}catch(Exception $e){$failed=$e->getMessage()==='SERVICES_
 check($failed && file_get_contents($origPath)===$before,'conflicting service id is not taken over');file_put_contents($origPath,$valid);
 
 /* Verify the actual resident guard and uninstall coordination, not just sync(). */
+/* The guard independently verifies the same firmware and paths as the UI. */
+$profile=json_decode(file_get_contents($root.'/compatibility.json'),true);
+foreach($profile['firmware'] as $name=>$hash){
+    $target=$base.'/firmware_ext/plugins/shell_ext/'.$name;
+    @mkdir(dirname($target),0770,true);
+    copy(getenv('CBML_TEST_FIRMWARE_ROOT').'/'.$name,$target);
+}
+@mkdir($base.'/firmware_ext/php',0770,true);
+file_put_contents($base.'/firmware_ext/php/php-cgi','readable fixture');
 file_put_contents($data.'/service_guard.enabled','test-generation');
 $pipes=array();$process=proc_open(escapeshellarg(getenv('CBML_TEST_PHP')).' -n -f '.escapeshellarg($root.'/bin/service_guard.php'),
     array(0=>array('pipe','r'),1=>array('pipe','w'),2=>array('pipe','w')),$pipes,null,array_merge($_ENV,array('FS_PREFIX'=>$base)),array('bypass_shell'=>true));
