@@ -5,7 +5,7 @@ class DunePluginFw {public static $instance;}
 class DuneSystem {public static $properties;}
 function hd_print($s){}
 require getenv('CBML_TEST_DUNE_API');require getenv('CBML_TEST_HDUTILS');
-require dirname(__FILE__).'/../plugin/runtime.php';
+require dirname(__FILE__).'/../plugin/main.php';
 $checks=0;function ck($v,$s){global $checks;if(!$v)throw new Exception('FAIL '.$s);++$checks;}
 function putj($path,$doc){if(!is_dir(dirname($path)))mkdir(dirname($path),0770,true);file_put_contents($path,json_encode($doc));}
 function doc($path){return json_decode(file_get_contents($path),true);}

@@ -1,6 +1,4 @@
 <?php
-require_once dirname(dirname(__FILE__)).'/safety.php';
-if (!CbmlSafety::background(dirname(dirname(__FILE__)))) exit;
 /* Isolated host for the installed r25 screen. Never alter firmware classes. */
 error_reporting(0); ini_set('display_errors','0'); ini_set('log_errors','0');
 if (function_exists('posix_getuid') && posix_getuid()===0) {

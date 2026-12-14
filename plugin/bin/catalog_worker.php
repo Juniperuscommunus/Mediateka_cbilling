@@ -1,6 +1,4 @@
 <?php
-require_once dirname(dirname(__FILE__)).'/safety.php';
-if (!CbmlSafety::background(dirname(dirname(__FILE__)))) exit;
 ini_set('display_errors','0'); ini_set('log_errors','0'); error_reporting(0); set_time_limit(0);
 putenv('CBML_CATALOG_WORKER=1');
 function cbml_get($a,$k,$d=null) { return is_array($a) && isset($a[$k]) ? $a[$k] : $d; }
@@ -24,7 +22,7 @@ try {
     CbmlStore::write(CbmlCatalog::path($data,$scope),$snapshot);
     CbmlStore::write(CbmlCatalog::statePath($data,$scope),array('attempt'=>$attempt,'status'=>'done'));
 } catch (Exception $e) {
-    if ($scope && !is_file($data.'/safety.disabled')) {
+    if ($scope) {
         $code = preg_match('/^[A-Z_]+$/D',$e->getMessage()) ? $e->getMessage() : 'CATALOG_FAILED';
         CbmlStore::write(CbmlCatalog::statePath($data,$scope),array('attempt'=>$attempt,'status'=>'error','code'=>$code));
     }

@@ -3,10 +3,10 @@
   <schema>2</schema><name>cbilling_media_library_test</name>
   <next_check_update_timeout>21600</next_check_update_timeout>
   <plugin_version_descriptor>
-    <version_index>1012</version_index><version>1.0.12</version>
+    <version_index>1013</version_index><version>1.0.13</version>
     <beta>no</beta><critical>no</critical>
-    <url>https://raw.githubusercontent.com/Juniperuscommunus/Mediateka_cbilling/main/packages/dune_plugin_mediateka_cbilling_1.0.12.tar.gz</url>
-    <md5>5c5b8076820c9d2aefed23e7f0020aa0</md5><size>613854</size>
-    <caption>Медиатека cbilling 1.0.12</caption>
+    <url>https://raw.githubusercontent.com/Juniperuscommunus/Mediateka_cbilling/main/packages/dune_plugin_mediateka_cbilling_1.0.13.tar.gz</url>
+    <md5>8e310ff69ede5861f36dd224a5654bba</md5><size>604660</size>
+    <caption>Медиатека cbilling 1.0.13</caption>
   </plugin_version_descriptor>
 </dune_plugin_update_info>
